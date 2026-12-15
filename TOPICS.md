@@ -67,7 +67,7 @@ Xu 系统设计三部曲的第二部，**把「设计一个系统」换成「设
 - **Ch7 活动推荐系统** — Event Recommendation System — 全书特征工程最重的一章：时间、地点、社交关系怎么编码成模型吃得下的特征（slug: `mlsdi-ch07-event-recommendation`） · xref: `sd:recommendation-system-day13`, `sd:geo-system-day19`
 - **Ch8 社交平台广告点击预测** — Ad Click Prediction on Social Platforms — CTR 预估：特征交叉怎么做、为什么必须在线学习，以及概率校准为什么在计费场景里是硬需求（slug: `mlsdi-ch08-ad-click-prediction`） · xref: `sd:data-processing-day20`, `sd:feature-platform-day40`, `aiml:classic-ml-day16`
 - **Ch9 民宿相似房源** — Similar Listings on Vacation Rental Platforms — 用一次浏览会话里的共现关系学 embedding（Airbnb 那一套），冷启动靠属性回退（slug: `mlsdi-ch09-similar-listings`） · xref: `sd:recommendation-system-day13`, `aiml:representation-geometry-day30`, `paper:word2vec-paper4`
-- **Ch10 个性化信息流** — Personalized News Feed — 多目标排序：点赞、评论、转发、停留时长各training一个头，权重怎么定、怎么防止单一目标吃掉体验（slug: `mlsdi-ch10-personalized-news-feed`） · xref: `sd:feed-system-day14`, `sd:recommendation-system-day13`
+- **Ch10 个性化信息流** — Personalized News Feed — 多目标排序：点赞、评论、转发、停留时长各训练一个头，权重怎么定、怎么防止单一目标吃掉体验（slug: `mlsdi-ch10-personalized-news-feed`） · xref: `sd:feed-system-day14`, `sd:recommendation-system-day13`
 - **Ch11 你可能认识的人** — People You May Know — 社交图上的链接预测：从共同好友的朴素启发式，一路走到图神经网络（slug: `mlsdi-ch11-people-you-may-know`） · xref: `aiml:graph-ml-day37`, `sd:recommendation-system-day13`, `paper:pregel-paper22`
 
 ## Generative AI System Design Interview · Ali Aminian, Hao Sheng & Alex Xu · 2024
@@ -256,7 +256,7 @@ DDIA 的自然续集，往下钻一层：数据库**存储引擎**与**分布式
 
 ## A Philosophy of Software Design · John Ousterhout · 2nd ed 2021
 
-短小精深的**软件设计品味**课。一条主线：**复杂度是敌人**，而复杂度来自依赖与晦涩；对策是「深模块」——简单接口包住复杂实现。全书每章一个可直接上手的判据。（全书全收。**注意**：第 2 版新增「Decide What Matters」一章，本清单按 Ch21=Decide What Matters / Ch22=Conclusion 排；两者先后未从权威来源确认，写这两章前请先翻书核对编号。Ch1–20 的编号第 1、2 版一致，已核。）
+短小精深的**软件设计品味**课。一条主线：**复杂度是敌人**，而复杂度来自依赖与晦涩；对策是「深模块」——简单接口包住复杂实现。全书每章一个可直接上手的判据。（全书 22 章全收；第 2 版新增 Ch21「Decide What Matters」、Ch22「Conclusion」，目录顺序已核实。）
 
 - **Ch1 引论：一切都是复杂度** — Introduction: It's All About Complexity — 软件设计的根本目标就是压住复杂度（slug: `aposd-ch01-its-all-about-complexity`）
 - **Ch2 复杂度的本质** — The Nature of Complexity — 复杂度的三种症状：变更放大、认知负担、未知的未知（slug: `aposd-ch02-nature-of-complexity`）
@@ -286,7 +286,7 @@ DDIA 的自然续集，往下钻一层：数据库**存储引擎**与**分布式
 Google 二十年工程实践的公开总结。**核心命题：软件工程 = 编程 × 时间 × 规模**——代码要活很多年、被很多人改，一切实践（测试、评审、依赖、大规模变更）都是为这个命题服务。（精读技术与流程核心章，略去纯文化 / 管理章。）
 
 ### Part I. 论题
-- **Ch1 何谓软件工程** — What Is Software Engineering? — 编程是写代码，工程是让代码在时间与规模下still 可维护；Hyrum 定律（slug: `swegoogle-ch01-what-is-software-engineering`）
+- **Ch1 何谓软件工程** — What Is Software Engineering? — 编程是写代码，工程是让代码在时间与规模下仍然可维护；Hyrum 定律（slug: `swegoogle-ch01-what-is-software-engineering`）
 ### Part III. 流程
 - **Ch8 风格指南与规则** — Style Guides and Rules — 规则为什么存在、怎么定、怎么自动执行（slug: `swegoogle-ch08-style-guides-and-rules`）
 - **Ch9 代码评审** — Code Review — Google 的评审流程与它真正带来的收益（不只是找 bug）（slug: `swegoogle-ch09-code-review`）
@@ -340,5 +340,40 @@ Google 二十年工程实践的公开总结。**核心命题：软件工程 = �
 - **Ch20 分析架构风险** — Analyzing Architecture Risk — 风险矩阵、风险风暴与持续评估（slug: `fosa-ch20-analyzing-architecture-risk`）
 ### 合辑（把多章浓缩成一篇）
 - **合辑 · 架构师的表达与职业** — The Architect's Craft and Career — 覆盖 Ch21–24。把 Ch21–24 合起来看：画图与讲架构、让团队高效、谈判与影响力、职业路径的 20 分钟法则（slug: `fosa-digest01-architect-soft-skills`）
+
+## AI Engineering — Building Applications with Foundation Models · Chip Huyen · 2025
+
+基础模型时代生产级 AI 应用工程的系统底本（O'Reilly，2025 年 1 月出版）。**与 *Generative AI System Design Interview*（面试案例制）的核心分野**：本书不按面试题组织，而是把「如何用现成基础模型搭出可靠、可评测、可控成本的生产系统」拆成完整工程方法论——评测方法论、AI 当裁判、提示、RAG 与 Agent、微调边界、数据集工程、推理优化与线上反馈闭环。**全书 10 章全收。**
+
+- **Ch1 基础模型应用导论** — Introduction to Building AI Applications with Foundation Models — 从传统 ML 工程转向 AI 工程：为什么重点从「自己训模型」变成「用基础模型搭系统」，以及新 AI 技术栈的分层与适用边界（slug: `aieng-ch01-intro-ai-applications`） · xref: `sd:ai-product-backend-day33`, `aiml:llm-basics-day1`, `si:anti-patterns-day45`
+- **Ch2 理解基础模型** — Understanding Foundation Models — 训练数据、模型架构、后训练与采样解码：温度、top-p 与结构化输出背后的概率机理，以及模型为什么必然会幻觉与不一致（slug: `aieng-ch02-understanding-foundation-models`） · xref: `aiml:pretraining-finetuning-day2`, `aiml:decoding-sampling-day45`, `aiml:hallucination-calibration-day48`
+- **Ch3 评测方法论** — Evaluation Methodology — 没有标准答案时怎么评测：语言模型指标的局限、精确评测与开放式评测，以及 AI 当裁判（AI-as-a-Judge）的系统性偏差与成对排名陷阱（slug: `aieng-ch03-evaluation-methodology`） · xref: `aiml:evaluation-benchmarks-day15`, `aiml:llm-as-judge-day54`, `si:eval-eng-day6`
+- **Ch4 评测 AI 系统** — Evaluate AI Systems — 从模型跑分落到生产验收：定义业务评测准则、自建 vs API 模型选型、构建贴近真实分布的评测流水线与持续回归门禁（slug: `aieng-ch04-evaluate-ai-systems`） · xref: `si:real-world-eval-day29`, `si:eval-eng-day6`, `aiml:model-versioning-day56`
+- **Ch5 提示工程** — Prompt Engineering — 系统化做提示工程：上下文组织、少样本与思维链、防御提示注入攻击，以及把 Prompt 当成可版本化、可评测的工程制品（slug: `aieng-ch05-prompt-engineering`） · xref: `aiml:prompt-engineering-day3`, `si:prompt-as-code-day35`, `si:prompt-injection-day24`
+- **Ch6 RAG 与智能体** — RAG and Agents — 用外部知识与工具把模型接进现实：分块/混合检索/重排、长上下文 vs RAG 的权衡，以及 Agent 规划、工具调用与多步失败模式（slug: `aieng-ch06-rag-and-agents`） · xref: `aiml:rag-systems-day4`, `aiml:agent-architectures-day5`, `sd:hybrid-search-day31`
+- **Ch7 微调** — Finetuning — 什么时候真该微调、什么时候绝别碰：微调 vs 提示/RAG 的决策边界、显存瓶颈、参数高效微调（LoRA/QLoRA）与模型合并（slug: `aieng-ch07-finetuning`） · xref: `si:fine-tuning-day12`, `aiml:pretraining-finetuning-day2`, `aiml:model-compression-day31`
+- **Ch8 数据集工程** — Dataset Engineering — 数据质量决定模型定制的上限：数据策展、去重清洗、指令与偏好数据构造，以及合成数据的真实收益与退化边界（slug: `aieng-ch08-dataset-engineering`） · xref: `aiml:data-engineering-day29`, `si:synthetic-data-day27`, `si:data-pipeline-day40`
+- **Ch9 推理优化** — Inference Optimization — 把延迟和算力账单压下来：Prefill 计算瓶颈 vs Decode 显存带宽瓶颈、KV Cache、量化、投机解码与连续批处理（slug: `aieng-ch09-inference-optimization`） · xref: `sd:llm-serving-day32`, `aiml:inference-optimization-day9`, `si:cost-eng-day16`
+- **Ch10 AI 工程架构与用户反馈** — AI Engineering Architecture and User Feedback — 端到端生产系统拼图：上下文增强、护栏、模型路由、语义缓存、可观测性，以及把隐式/显式用户反馈做成持续改进飞轮（slug: `aieng-ch10-architecture-and-user-feedback`） · xref: `sd:ai-product-backend-day33`, `si:guardrails-sandbox-day50`, `si:semantic-cache-day57`
+
+## CSAPP — Computer Systems: A Programmer's Perspective (3rd ed) · Randal E. Bryant & David R. O'Hallaron · 2015
+
+深入理解计算机系统（CMU 15-213 底本）。**把分布式系统与数据库之下的硬件/操作系统黑盒彻底掀开**：从比特表示、汇编、CPU 流水线、缓存局部性，一路走到链接、进程与信号、虚拟内存、系统 I/O、网络编程与并发。**全书 12 章全收。**
+
+### Part I. 程序结构与执行（Program Structure and Execution）
+- **Ch1 计算机系统漫游** — A Tour of Computer Systems — 一行 `hello.c` 从文本变成屏幕像素的全程：比特加语境、编译链路、存储层级、OS 抽象与网络通信（slug: `csapp-ch01-tour-of-computer-systems`）
+- **Ch2 信息的表示和处理** — Representing and Manipulating Information — 补码、字节序、整数溢出与 IEEE 754 浮点数：为什么有限位宽下的计算机算术既不是实数也不满足结合律（slug: `csapp-ch02-representing-information`）
+- **Ch3 程序的机器级表示** — Machine-Level Representation of Programs — C 代码在 x86-64 上的真身：寄存器、栈帧、调用约定、控制流与缓冲区溢出漏洞的底层根源（slug: `csapp-ch03-machine-level-representation`） · xref: `sd:security-day24`
+- **Ch4 处理器体系结构** — Processor Architecture — 用 Y86-64 拆解 CPU 内部：指令执行阶段、流水线并行、数据冒险与控制冒险如何限制单核吞吐（slug: `csapp-ch04-processor-architecture`）
+- **Ch5 优化程序性能** — Optimizing Program Performance — 编译器能做什么、不能做什么（内存别名与副作用），以及循环展开、多路累积与分支预测如何榨出指令级并行（slug: `csapp-ch05-optimizing-performance`）
+- **Ch6 存储器层次结构** — The Memory Hierarchy — 从寄存器、L1/L2/L3 缓存到 DRAM 与磁盘：时间与空间局部性为何能让同复杂度代码快出一个数量级（slug: `csapp-ch06-memory-hierarchy`） · xref: `sd:caching-day2`, `sd:storage-engine-day47`
+### Part II. 在系统上运行程序（Running Programs on a System）
+- **Ch7 链接** — Linking — ELF 目标文件、符号解析、重定位与共享库位置无关代码（PIC）：静态链接与动态链接的权衡，以及诡异链接报错的真相（slug: `csapp-ch07-linking`）
+- **Ch8 异常控制流** — Exceptional Control Flow — 硬件中断、陷阱（系统调用）、进程切换与 Unix 信号：操作系统如何在单套硬件上造出独占机器的幻觉（slug: `csapp-ch08-exceptional-control-flow`） · xref: `paper:unix-time-sharing-paper33`
+- **Ch9 虚拟内存** — Virtual Memory — 页表、TLB、缺页异常、写时复制与 `mmap`：虚拟内存如何同时承担缓存、内存管理与进程隔离，以及 `malloc` 分配器权衡（slug: `csapp-ch09-virtual-memory`） · xref: `sd:storage-engine-day47`
+### Part III. 程序间的交互和通信（Interaction and Communication Between Programs）
+- **Ch10 系统级 I/O** — System-Level I/O — 文件描述符、内核打开文件表、I/O 重定向与带缓冲读写：为什么高吞吐服务必须直面内核态/用户态切换开销（slug: `csapp-ch10-system-level-io`） · xref: `sd:storage-engine-day47`, `paper:unix-time-sharing-paper33`
+- **Ch11 网络编程** — Network Programming — 从客户端-服务器模型、IP/DNS 到套接字接口：亲手拼出最小 HTTP 服务器，看懂请求在内核网络栈的真实路径（slug: `csapp-ch11-network-programming`） · xref: `sd:networking-fundamentals-day48`, `paper:end-to-end-arguments-paper39`
+- **Ch12 并发编程** — Concurrent Programming — 进程、I/O 多路复用与线程三条并发路线：竞态条件、信号量、死锁与线程安全如何决定高并发服务的天花板（slug: `csapp-ch12-concurrent-programming`） · xref: `sd:scalability-day1`, `sd:realtime-systems-day34`
 
 <!-- 下一本书从这里另起：## 书名 · 作者 · 年份 —— routine 只读不改本文件 -->

@@ -406,9 +406,9 @@
 - 文件名 `{slug}-book{N}.html` + `{slug}-book{N}.en.html`，放仓库根目录。
 - 发布前更新 `index.html`（把对应灰色占位行原地转链接，见下）+ `index.en.html`（同步转 `.en` 链接）。
 - **index 条目的 `.title` 是「简介」不是「摘要」——一句话、一个钩子，只点出这一章那一两个核心想法 / 权衡，`Ch 标题 — 一个 clause` 到句号即止（对标样例第 1 章「Ch1 可靠·可扩展·可维护 — 先立三把尺子，用负载参数和响应时间百分位把『系统好不好』量化成可谈的东西」的分量，中文 ≤ 约 50 字、英文一行）。别把整章的问题、机制、权衡、影响全塞进 index——那些留给正文八节。宁短勿长。
-- **不要**手动在内容页里加 `comments.js` / `search.js` / `index-button.js` / `i18n-tts.js` / `lightbox.js`（GitHub Action 自动注入，含右上角中英切换药丸 + TTS 朗读 + 图片/内联 SVG 点开放大）；也别硬写 `← Hub`。（index 页可硬写这些脚本，与姊妹站一致。）**图只管照常写 `<figure><svg>…</svg><figcaption>`，注入的 `lightbox.js` 会自动让每张图可点开、滚轮缩放、拖拽平移——不用你加任何 class 或 onclick。**
+- **共享脚本写在每页 `</body>` 前（见文末「新页面必带共享脚本」）**：每张新页直接写入规范的 `hub.cissychen.com` 共享脚本标签（每种恰好 1 份，`publish.sh` 会校验重复与非规范来源，且可免触发 CI 机器人额外提交）；**不要**硬写 `← Hub` 按钮（由 `index-button.js` 自动注入）。**图只管照常写 `<figure><svg>…</svg><figcaption>`，`lightbox.js` 会自动让每张图可点开、滚轮缩放、拖拽平移——不用你加任何 class 或 onclick。**
 - **TTS 由 CI 自动烘焙（Azure → R2），你不用管**：`.github/workflows/bake-tts.yml` 在每次 push 到 `main` 且改动 `*.html` 时运行 `bake-tts.py`，按 `<h2>` 分段、对每段可朗读文本取 sha1 当 hash，生成 mp3 传到 R2 并把 `data-tts=<hash>` 写回 HTML（bot 提交，带 `[skip bake]` 防循环）。**你自己别手写 `data-tts`、别建 `audio/` 目录、别手跑 bake-tts。** 段内可朗读文本一字不变则 hash 不变、直接跳过——这条性质是下面 §2.5 交叉引用能「零重烘」回填的基础。
-- 用 `./publish.sh` 发布：自动 add/commit/push 到 `main`，并校验体量、index 引用、div 平衡、重复编号、TOPICS 未被改、无硬写四脚本等。
+- 用 `./publish.sh` 发布：自动 add/commit/push 到 `main`，并校验体量、index 引用、div 平衡、重复编号、TOPICS 未被改、共享脚本来源规范且无重复等。
 - git：`user.name=BigCat` / `user.email=chengchen0802@gmail.com`。
 
 ## 4. 完成后
@@ -435,13 +435,14 @@
 
 ## 新页面必带共享脚本（免触发 inject-comments 机器人提交）
 
-生成任何 `*.html`（含 `.en.html`）时，在 `</body>` 前直接写入这 4 行，勿遗漏：
+生成任何 `*.html`（含 `.en.html`）时，在 `</body>` 前直接写入这 5 行（每种恰好 1 份，勿遗漏也勿重复，`publish.sh` 会校验前 4 项的规范 URL）：
 
 ```html
 <script src="https://hub.cissychen.com/comments.js" defer></script>
 <script src="https://hub.cissychen.com/search.js" defer></script>
 <script src="https://hub.cissychen.com/index-button.js" defer></script>
 <script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
 ```
 
 这样 CI 的 inject-comments 不会再对新页面追加自动提交。
