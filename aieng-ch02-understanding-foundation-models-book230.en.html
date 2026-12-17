@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering Ch 2 · Understanding Foundation Models: Training Data, Post-Training and Sampling — Book Deep Read 230</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · AI Engineering · Chapter 2</p>
+<h1>Understanding Foundation Models: Data Sets What It Knows, Post-Training Sets How It Talks, Sampling Picks What It Says This Time</h1>
+<p class="sub">AI Engineering · Ch 2 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch02-understanding-foundation-models-book230.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Simple</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>You have probably seen it: ask ChatGPT the same question twice and get two different answers, or watch it confidently cite a book that does not exist. This chapter opens up a large model and looks at three things: <strong>where it learned what it knows, why it behaves like a helpful assistant, and what it is actually doing each time it speaks</strong>. Once you see those three, the two oddities stop being odd.</p>
+<h2>An analogy: an apprentice who read the whole library, took etiquette lessons, and rolls dice before speaking</h2>
+<p>Step one: the apprentice <strong>reads the entire library</strong>, practicing a single drill: cover the rest of a sentence and guess the next word. Read enough and it knows a little about everything, but it talks like it is reciting; ask it a question and it may simply continue with more questions. Step two: it goes to <strong>etiquette class</strong>. A teacher first shows what a good answer looks like, then has it write several versions and says which is better. Step three happens every time it opens its mouth: it lines up the possible next words, each with a score for how fitting it is, <strong>and then rolls weighted dice to pick one</strong>.</p>
+<h2>Why the old view was hard</h2>
+<p>Many people treat a large model like an encyclopedia: ask, and it should look up the one correct answer. Under that view, inconsistent answers and made-up facts mean it is broken, so people either rephrase and hope, or stop trusting it entirely. The real problem is not understanding how it works, and therefore not knowing where to push.</p>
+<h2>How it works</h2>
+<p><strong>The books it read decide what it knows.</strong> The library is mostly English, so its English is best. Languages with few books leave it weaker, and the same sentence in such a language gets chopped into more pieces, making it slower and pricier.</p>
+<p><strong>Etiquette class decides how it talks.</strong> Reading takes nearly all the effort; the class is a small add-on, yet it turns "good at continuing text" into "good at answering," and teaches it to decline things it should not do.</p>
+<p><strong>The dice decide what it says this time.</strong> There is a knob called "temperature." Turn it down and it almost always picks the top-scoring word: steady but dull. Turn it up and long-shot words get a chance: more creative, more likely to wander. <strong>Inconsistent answers are just the dice landing differently; confident fabrication happens because it picks what sounds right, not what it has checked.</strong></p>
+<h2>What it brings / how to choose</h2>
+<p>Knowing this tells you where to push. Need steady, neatly formatted output? Turn the knob down and pin the format. Need ideas or copy? Turn it up a little. Worried it will make things up? Do not trust a single answer: ask several times and pick the best, or hand it the source material and have it answer from that. The honest cost: <strong>the dice never go away, so these tricks lower the odds of mistakes but cannot turn it into an encyclopedia that is never wrong</strong>.</p>
+<h2>One line to remember</h2>
+<div class="tl">
+<p>A large model = <strong>an apprentice who read the library + etiquette class + one roll of the dice every time it speaks</strong>; inconsistency and fabrication are the natural result of the dice and of aiming for "sounds right" rather than "is right."</p>
+</div>
+<p class="switch-hint">Want the language skew in training data, prefill vs decode in Transformers, the Chinchilla scaling law, SFT and preference finetuning, how temperature / top-k / top-p really work, four ways to get structured output, and two hypotheses for hallucination? <a data-mode="deep">→ Switch to Deep</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>The one-liner</h2>
+<p class="lead">You might think a model "knows" the answer and only occasionally slips. In fact <strong>it samples from a probability distribution every single time</strong>: training data decides what it can do, post-training decides how it talks, and sampling decides which sentence comes out this time. The idea this chapter installs: <strong>inconsistency and hallucination are not random bugs but natural products of the mechanism</strong>, and anyone using a model needs to know where each knob is.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Parameters / weights</strong>: the billions of adjustable numbers inside a model; training means tuning them. A "7B model" has about 7 billion.</li>
+<li><strong>Token and vocabulary</strong>: a token is the smallest chunk of text a model processes; the vocabulary is the full set of chunks it knows.</li>
+<li><strong>Probability distribution</strong>: a likelihood assigned to every possible outcome, all adding up to 1.</li>
+<li><strong>Pre-training</strong>: training a base model on huge amounts of unlabeled text by guessing the next token; it uses most of the compute.</li>
+<li><strong>Compute / FLOP</strong>: a FLOP is one floating-point operation; how many FLOPs a training run needs measures how expensive it is.</li>
+<li><strong>GPU and GPU memory</strong>: a GPU is a chip for massively parallel math; its memory is the fast on-board storage that holds model weights and intermediate results.</li>
+<li><strong>Prompt</strong>: the input text you send a model, including instructions, context and the question.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 2 of the book. It follows Chapter 1's big picture of "building on someone else's model" by first taking the model itself apart; evaluation (Chapters 3–4), prompting (5), finetuning (7) and inference optimization (9) all build on the concepts here. Real-world counterpart: any team calling GPT, Claude, Llama and the like, deciding which model to pick, what temperature to set, and how to get reliable JSON.</p>
+<h2>What problem this chapter tackles</h2>
+<p>Most AI engineers never train a model, so why learn how one is made? Because <strong>every quirk a model has traces back to how it was trained and how it samples</strong>. Not knowing costs you in concrete ways: you launch for Burmese-speaking users and the bill and latency are several times the English ones with no idea why; a support bot gives two different verdicts on the same order; you ask for JSON and a few outputs in a hundred are missing a bracket, crashing the parser downstream.</p>
+<p>The book covers only <strong>design decisions that affect users of the model</strong>: training data, architecture and size, post-training, and sampling. The first three are set by the model provider, so you can only choose among them; sampling is a knob you turn on every API call.</p>
+<h2>The core ideas, fully explained</h2>
+<h3>① Training data: a model only knows what it has seen</h3>
+<p>You might assume a model that "read the internet" knows everything. In fact its abilities <strong>track the data distribution closely</strong>. A common source is a web crawl like Common Crawl, where by the book's figures <strong>English is close to half</strong> (about 46%), while many languages spoken by hundreds of millions make up under a tenth of a percent. Two consequences: models are weaker in low-resource languages, and the same sentence in those languages is split into more tokens. In one analysis the book cites, the median token count for Burmese sentences is about <strong>10 times</strong> that of English, so the same content can cost several times more in latency and per-token billing.</p>
+<p>Likewise, general models are limited in fields where little data is public, such as drug discovery or protein structure, which is why domain models trained on specialized data exist: DeepMind's AlphaFold (protein structure), Google's Med-PaLM 2 (medical questions). <strong>Before picking a model, ask: did its training data contain enough of my language and my domain?</strong></p>
+<h3>② Architecture: the Transformer and the two phases of an answer</h3>
+<p>The dominant architecture is the <strong>Transformer</strong>. What let it replace earlier recurrent networks (RNNs) is <strong>attention</strong>: when generating each new token, the model can look straight back at any token in the input and weigh how much each one matters, instead of squeezing the whole input into one fixed-size summary as an RNN does.</p>
+<p>Inference has two steps (Figure 1). <strong>Prefill</strong>: the whole input is processed at once, in parallel, producing intermediate results reused later. <strong>Decode</strong>: output is generated one token at a time, each step depending on the last, so it cannot be parallelized. Hence <strong>long inputs mostly delay the first token, while long outputs stretch the total time</strong>, the starting point for Chapter 9 on inference optimization. The Transformer is not the end of the line: the book names alternatives such as RWKV and state space models (SSMs) like Mamba, which try to escape attention's cost blowing up as inputs grow longer.</p>
+<figure>
+<svg viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<text x="20" y="26" fill="#8fbaff" font-size="12.5" font-weight="700">Prefill · whole input processed in parallel</text>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect x="20" y="40" width="64" height="30" rx="6"/><rect x="92" y="40" width="64" height="30" rx="6"/><rect x="164" y="40" width="64" height="30" rx="6"/><rect x="236" y="40" width="64" height="30" rx="6"/></g>
+<g fill="#e7ebf1" font-size="12" text-anchor="middle"><text x="52" y="60">capital</text><text x="124" y="60">of</text><text x="196" y="60">France</text><text x="268" y="60">is</text></g>
+<rect x="20" y="82" width="280" height="26" rx="6" fill="rgba(91,157,249,0.06)" stroke="#5b9df9" stroke-dasharray="4 3"/>
+<text x="160" y="99" fill="#b9c0ca" font-size="11.5" text-anchor="middle">done in one step, compute-heavy</text>
+<text x="20" y="140" fill="#8fbaff" font-size="12.5" font-weight="700">Decode · one token at a time, step by step</text>
+<g fill="rgba(155,108,245,0.22)" stroke="#9b6cf5" stroke-width="1.6"><rect x="20" y="154" width="70" height="30" rx="6"/><rect x="140" y="154" width="70" height="30" rx="6"/><rect x="260" y="154" width="70" height="30" rx="6"/></g>
+<g fill="#e7ebf1" font-size="12" text-anchor="middle"><text x="55" y="174">Paris</text><text x="175" y="174">.</text><text x="295" y="174">[end]</text></g>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#b1)"><line x1="92" y1="169" x2="136" y2="169"/><line x1="212" y1="169" x2="256" y2="169"/></g>
+<g fill="#7c8593" font-size="11.5"><text x="360" y="58">long input → slower first token</text><text x="360" y="172">long output → longer total time</text><text x="360" y="190">each step reads all the weights</text></g>
+</svg>
+<figcaption>Figure 1 · Two phases of inference: prefill runs in parallel, decode runs serially, which decides where latency goes.</figcaption>
+</figure>
+<h3>③ Scale: parameters, data, compute, and the Chinchilla rule</h3>
+<p>Three numbers measure scale: <strong>parameter count</strong> (how big), <strong>training tokens</strong> (how much it read), and <strong>training FLOPs</strong> (how much compute it took). Parameter count is only a rough signal. In a <strong>sparse model</strong> many parameters sit idle on any given step; the classic case is <strong>mixture-of-experts (MoE)</strong>, which splits the network into groups of "experts" and routes each token to only a few. Mixtral 8x7B has 46.7B parameters in total but uses only about 12.9B per token, so its inference cost and speed are close to a 13B model.</p>
+<p>Given a compute budget, what model size and data size are best? DeepMind's <strong>Chinchilla scaling law</strong> gives an empirical answer: <strong>scale parameters and training tokens in equal proportion</strong>, which works out to roughly <code>20</code> training tokens per parameter, so a 7B model wants about 140B tokens. The book adds two real-world corrections. First, providers often deliberately "over-train" small models, because inference cost follows model size, and a small model that read more data is cheaper to run. Second, scaling is running into two walls: <strong>high-quality human text is running out</strong>, and so is <strong>electricity for data centers</strong>.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/pretraining-finetuning-day2.en.html" target="_blank" rel="noopener">AI/ML · Day 2 Pretraining and Finetuning</a> — pretraining objectives, data mixes, and what SFT and RLHF each actually change, one level deeper</aside>
+<h3>④ Post-training: from "continues text" to "answers you"</h3>
+<p>A pre-trained model only continues text. Ask "How do I make a cake?" and it may follow with three similar questions, because lists of questions look like that online, and online content varies wildly in quality. <strong>Post-training</strong> fixes both, in two steps (Figure 2):</p>
+<p><strong>Supervised finetuning (SFT)</strong>: keep training on high-quality, human-written "instruction → response" demonstrations to teach the conversational format. This data is expensive; the book notes that most of OpenAI's labelers for InstructGPT had college degrees, and a long multi-turn dialogue could take half an hour to write. <strong>Preference finetuning</strong>: have people compare two answers to the same question and say which is better, teaching the model human preferences. The classic method, <strong>RLHF</strong>, first trains a <strong>reward model</strong> on those comparisons to score answers, then uses reinforcement learning to push the model toward high scores. <strong>DPO</strong> skips the reward model and trains directly on preference pairs; it is simpler, and Meta moved to it for Llama 3.</p>
+<figure>
+<svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<rect x="16" y="30" width="180" height="72" rx="10" fill="rgba(91,157,249,0.08)" stroke="#5b9df9" stroke-width="1.4"/>
+<rect x="232" y="30" width="180" height="72" rx="10" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<rect x="448" y="30" width="176" height="72" rx="10" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.8"/>
+<g fill="#e7ebf1" font-size="13.5" font-weight="700" text-anchor="middle"><text x="106" y="56">Pre-training</text><text x="322" y="56">SFT</text><text x="536" y="56">Preference tuning</text></g>
+<g fill="#b9c0ca" font-size="11" text-anchor="middle"><text x="106" y="78">web text · next-token guess</text><text x="322" y="78">human-written demos</text><text x="536" y="78">"A beats B" · RLHF / DPO</text></g>
+<g fill="#7c8593" font-size="11" text-anchor="middle"><text x="106" y="94">most of the compute</text><text x="322" y="94">learns the format</text><text x="536" y="94">learns preferences</text></g>
+<g stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#b2)"><line x1="198" y1="66" x2="228" y2="66"/><line x1="414" y1="66" x2="444" y2="66"/></g>
+<rect x="16" y="124" width="608" height="1" fill="rgba(91,157,249,0.2)"/>
+<g font-size="11" fill="#8fbaff" text-anchor="middle"><text x="106" y="150">continues, may not answer</text><text x="322" y="150">answers, not always well</text><text x="536" y="150">more useful, declines more</text></g>
+<text x="320" y="176" fill="#7c8593" font-size="11" text-anchor="middle">Post-training is a sliver of compute, yet decides whether it feels like an assistant</text>
+</svg>
+<figcaption>Figure 2 · Three steps to a chat model: pre-training gives ability, SFT gives format, preference tuning gives judgment.</figcaption>
+</figure>
+<p>The book cites a widely shared metaphor: the pre-trained model is a monster stitched together from the internet, SFT gives it a presentable face, and preference finetuning paints on a smile. The proportions are lopsided too: for InstructGPT, <strong>post-training took about 2% of the compute, pre-training about 98%</strong>, yet the 2% decides whether the model is pleasant to use.</p>
+<h3>⑤ Sampling: the knob you actually control</h3>
+<p>At each step a model does not output a word directly. It gives every token in the vocabulary a raw score, a <strong>logit</strong>, then <strong>softmax</strong> turns the scores into probabilities. How you pick from that distribution is <strong>sampling</strong>.</p>
+<p><strong>Greedy decoding</strong>: always take the most likely token. Fine for classification-style tasks with one right answer; for writing it gets bland and repetitive. <strong>Temperature</strong>: divide the logits by the temperature before picking. The book's example: two tokens with logits 1 and 2; at temperature 1 the second has about 73% probability; at 0.5 it rises to about 88% (Figure 3). <strong>Lower temperature sharpens the distribution and steadies output; higher flattens it, more creative and more erratic</strong>; temperature 0 is effectively greedy. <strong>Top-k</strong>: pick only among the k highest-scoring tokens, which also saves running softmax over the whole vocabulary. <strong>Top-p (nucleus sampling)</strong>: add up probabilities from the top down until reaching p (say 0.9) and pick only within that set, so the candidate count flexes with context. There are also <strong>stopping conditions</strong>, a max token count or stop words, to keep outputs from running long and costly.</p>
+<figure>
+<svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<line x1="40" y1="150" x2="290" y2="150" stroke="#5b9df9" stroke-opacity="0.4"/>
+<line x1="350" y1="150" x2="600" y2="150" stroke="#5b9df9" stroke-opacity="0.4"/>
+<text x="165" y="14" fill="#8fbaff" font-size="12.5" font-weight="700" text-anchor="middle">Temperature = 1</text>
+<text x="475" y="14" fill="#8fbaff" font-size="12.5" font-weight="700" text-anchor="middle">Temperature = 0.5</text>
+<rect x="80" y="117" width="60" height="33" rx="4" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/>
+<rect x="190" y="62" width="60" height="88" rx="4" fill="rgba(155,108,245,0.3)" stroke="#9b6cf5" stroke-width="1.6"/>
+<rect x="390" y="137" width="60" height="13" rx="4" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/>
+<rect x="500" y="44" width="60" height="106" rx="4" fill="rgba(155,108,245,0.3)" stroke="#9b6cf5" stroke-width="1.6"/>
+<g fill="#e7ebf1" font-size="12" text-anchor="middle"><text x="110" y="110">27%</text><text x="220" y="55">73%</text><text x="420" y="130">12%</text><text x="530" y="37">88%</text></g>
+<g fill="#b9c0ca" font-size="11.5" text-anchor="middle"><text x="110" y="168">A · logit 1</text><text x="220" y="168">B · logit 2</text><text x="420" y="168">A · logit 1</text><text x="530" y="168">B · logit 2</text></g>
+<text x="320" y="186" fill="#7c8593" font-size="11" text-anchor="middle">Same scores; the lower the temperature, the more the top token dominates</text>
+</svg>
+<figcaption>Figure 3 · Temperature changes how sharp the distribution is: cooling steadies the model, heating gives long-shot tokens more chances.</figcaption>
+</figure>
+<p><strong>Test-time compute</strong>: since each sample differs, sample several times and keep the best, as in best-of-N, scoring with a reward model or verifier, or taking the most frequent answer. OpenAI found in 2021, on grade-school math problems, that adding a verifier gave a boost roughly equal to making the model 30 times larger. The cost grows linearly with the number of samples.</p>
+<p><strong>Structured outputs</strong>: for machine-parsable output like JSON or SQL, the book lists four approaches from easiest to hardest: spell out the format with examples in the prompt; <strong>post-processing</strong> to patch common small errors like a missing bracket; <strong>constrained sampling</strong>, allowing only grammar-valid tokens at each step; and <strong>finetuning</strong> on formatted data.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/decoding-sampling-day45.en.html" target="_blank" rel="noopener">AI/ML · Day 45 Decoding and Sampling Math</a> — the math behind temperature, top-k, top-p, beam search and constrained decoding</aside>
+<h3>⑥ Two faces of probability: inconsistency and hallucination</h3>
+<p>Sampling makes models creative, and also causes the two complaints users raise most. <strong>Inconsistency</strong> comes in two forms: same input, different outputs; and slightly different inputs, wildly different outputs. Mitigations: fix temperature, top-p and the random seed, and <strong>cache</strong> answers. The book warns this still cannot guarantee full consistency, because the hardware running the model can introduce tiny differences of its own.</p>
+<p><strong>Hallucination</strong> means output that does not match the facts. The book presents two hypotheses. The first, from DeepMind (2021), is <strong>self-delusion</strong>: the model cannot tell what it was given from what it just generated, so once it produces a wrong sentence it treats it as fact and keeps building on it, snowballing. The second, from OpenAI's John Schulman (2023): <strong>labelers write demonstrations using their own human knowledge</strong>, which the model does not have, so SFT effectively teaches it to state things it does not know. Matching mitigations: ask the model to answer only from provided material, let it say "I don't know," and ask for short answers to leave less room for snowballing. <strong>No method eliminates hallucination</strong>, which is why evaluation (Chapters 3–4) matters so much.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/hallucination-calibration-day48.en.html" target="_blank" rel="noopener">AI/ML · Day 48 Hallucination and Calibration</a> — where hallucination comes from, why a model's confidence and correctness drift apart, and calibration methods</aside>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · How to set sampling parameters</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Scenario</th><th>Suggestion</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Classification, extraction, SQL</th><td>Temperature 0 or very low, near greedy</td><td>Bland output; the same mistake repeats reliably</td></tr>
+<tr><th>Support, Q&amp;A</th><td>Low temperature + top-p, cache common questions</td><td>Can still be inconsistent; needs evaluation as a backstop</td></tr>
+<tr><th>Copywriting, brainstorming</th><td>Higher temperature, say 0.7 or more</td><td>More drift and fabrication</td></tr>
+<tr><th>High-value reasoning</th><td>Many samples + a verifier to pick the best</td><td>Cost and latency multiply with sample count</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Four ways to get structured output</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Approach</th><th>Fits</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Prompt + examples</th><td>Getting started; usually enough on strong models</td><td>No guarantee; a few outputs always break format</td></tr>
+<tr><th>Post-processing</th><td>Errors are fixed and predictable</td><td>Patches small slips only; wrong structure is unrecoverable</td></tr>
+<tr><th>Constrained sampling</th><td>Format must be 100% valid</td><td>Needs logit access or a provider JSON mode; complex, can slow generation</td></tr>
+<tr><th>Finetuning</th><td>Fixed format, high call volume</td><td>Needs data and training; redo it when you switch models</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 3 · Two kinds of preference finetuning</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Method</th><th>How</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>RLHF</th><td>Train a reward model to score, then optimize with reinforcement learning</td><td>Long pipeline, hard to tune; but the reward model can be reused to rank answers</td></tr>
+<tr><th>DPO</th><td>Train directly on "A beats B" preference pairs</td><td>Simpler and more stable; no standalone scorer left over</td></tr>
+</tbody></table></div>
+<h2>Why it matters / in real systems</h2>
+<p>This chapter supplies <strong>the reasoning behind choosing a model and setting its parameters</strong>. When choosing, check whether the training data covers your language and domain, whether it is dense or MoE, and what post-training the provider did. When calling, set temperature and top-p per task; for parsable output, use constrained sampling or JSON mode; for reliability, sample several times with a verifier, and design as if hallucination is the norm. Asked in an interview "why is the same prompt unstable?", answer "sampling randomness, plus tiny input changes getting amplified," then name temperature, seeds and caching as the three remedies. That is enough.</p>
+<div class="ev">
+<div class="evh">Industry evidence · what public sources say</div>
+<ul>
+<li><strong>OpenAI (2022)</strong>: the InstructGPT abstract states that in human evaluations, <strong>outputs from the 1.3B-parameter InstructGPT model are preferred to those of the 175B GPT-3</strong>, despite roughly 100 times fewer parameters. This is the source of the chapter's "post-training is cheap in compute, big in effect." <span class="src">Ouyang et al., <a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">Training language models to follow instructions with human feedback</a>, arXiv 2022</span></li>
+<li><strong>DeepMind (2022)</strong>: the Chinchilla paper argues that compute-optimal training should <strong>scale model size and training tokens equally</strong>; with the same compute as Gopher (280B), the 70B Chinchilla trained on about four times more data outperformed it across a wide range of downstream tasks. <span class="src">Hoffmann et al., <a href="https://arxiv.org/abs/2203.15556" target="_blank" rel="noopener">Training Compute-Optimal Large Language Models</a>, arXiv 2022</span></li>
+<li><strong>Mistral AI (2023)</strong>: the Mixtral announcement states it has 46.7B total parameters <strong>but only uses 12.9B per token</strong>, so it runs at the speed and cost of a 12.9B model. <span class="src">Mistral AI, <a href="https://mistral.ai/news/mixtral-of-experts" target="_blank" rel="noopener">Mixtral of experts</a>, 2023-12</span></li>
+<li><strong>OpenAI (2021)</strong>: among the GSM8K paper's main contributions: compared with a finetuning baseline, verifiers give <strong>roughly the same boost as a 30x increase in model size</strong>, and scale better with more data. <span class="src">Cobbe et al., <a href="https://arxiv.org/abs/2110.14168" target="_blank" rel="noopener">Training Verifiers to Solve Math Word Problems</a>, arXiv 2021</span></li>
+</ul>
+</div>
+<p>Together the four map onto the chapter's four levers: <strong>post-training, the data-to-parameter ratio, sparse architecture, and test-time compute</strong>. All of them show that "more parameters is better" is too crude a rule.</p>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"More parameters means stronger"</strong>: data volume, post-training and MoE matter just as much; the 1.3B InstructGPT beat the 175B GPT-3.</li>
+<li><strong>"Temperature 0 is fully deterministic"</strong>: fixing parameters and seeds cuts inconsistency a lot, but hardware and batching can still introduce differences; cache if you need strict consistency.</li>
+<li><strong>"Hallucination is a fixable bug"</strong>: both of the book's hypotheses point at training and sampling themselves; it can be reduced, not removed.</li>
+<li><strong>Estimating cost in English</strong>: low-resource languages can need several times as many tokens; measure cost and latency in the target language.</li>
+<li><strong>Relying on the prompt alone for JSON</strong>: it works most of the time, but at volume you will hit the few invalid ones; critical paths need constrained sampling or post-processing.</li>
+<li><strong>Limits of its time</strong>: the book was written in 2024, and specific models, data mixes and scale figures will date fast; with the rise of reasoning models, test-time compute weighs more than the book suggests. Chinchilla's "20x" is the compute-optimal point, not the inference-cost-optimal one; later Llama models were trained far past that ratio.</li>
+</ul>
+<h2>Takeaways</h2>
+<div class="tl">
+<p>① A model only knows what it has seen: English is about half the training data; low-resource languages are weaker, need more tokens and cost more.</p>
+<p>② Transformers use attention to look back at any position; inference splits into parallel prefill and serial decode, and long inputs delay the first token.</p>
+<p>③ Scale is three numbers: parameters, tokens, FLOPs; MoE decouples total parameters from actual compute.</p>
+<p>④ Chinchilla: scale parameters and data together, about 20 tokens per parameter; data and electricity are the two walls.</p>
+<p>⑤ Post-training = SFT for format + preference tuning for judgment (RLHF / DPO): about 2% of compute, and it decides usability.</p>
+<p>⑥ Sampling: logits → softmax → pick by temperature, top-k, top-p; low temperature is steady, high is wild.</p>
+<p>⑦ Test-time compute: sample many, keep the best; a verifier's boost is about a 30x larger model, at multiplied cost.</p>
+<p>⑧ Four ways to structured output: prompt, post-process, constrained sampling, finetune; each more reliable and costlier than the last.</p>
+<p>⑨ Inconsistency and hallucination are natural products of probability; two hallucination hypotheses: snowballing self-delusion, and demonstrations exceeding the model's knowledge.</p>
+</div>
+</div>
+<footer>Book Deep Read · Finish this page ≈ get the core of the chapter; go to the original book for full cases and extensions.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>

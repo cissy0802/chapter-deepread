@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering 第 2 章 · 理解基础模型：训练数据、后训练与采样 — 专业书籍精读 Book 230</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"姊妹站延伸";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">专业书籍精读 · AI Engineering · 第 2 章</p>
+<h1>理解基础模型：数据定它会什么，后训练定它怎么说，采样定它这一次说哪句</h1>
+<p class="sub">AI Engineering · Ch 2 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch02-understanding-foundation-models-book230.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+<div class="mode mode-pop">
+<h2>这一章讲什么？</h2>
+<p>你一定遇到过：同一个问题问 ChatGPT 两遍，两次答案不一样；有时它还一本正经地编出一本不存在的书。这一章就是把大模型的「肚子」打开看三件事：<strong>它从哪学来的、它为什么会听话、它每次说话时到底在干什么</strong>。看懂这三件事，上面那两个怪现象就不再奇怪。</p>
+<h2>打个比方：一个读遍图书馆、又上过礼仪课、说话前先掷骰子的学徒</h2>
+<p>第一步，让学徒<strong>把整座图书馆读一遍</strong>，只练一件事：读到一半遮住后文，猜下一个字。读得够多，它就什么都懂一点，但说话像在背书，问它问题，它可能接着给你续写更多问题。第二步，送它去<strong>上礼仪课</strong>：老师先示范「好回答长什么样」，再让它写几版答案，告诉它哪版更好。第三步是每次开口：它心里列出一串可能的下一个字，每个都有一个「像不像」的分数，<strong>然后按分数掷骰子挑一个</strong>。</p>
+<h2>旧世界为什么难</h2>
+<p>很多人把大模型当成一本百科全书：问它，就该查出那条唯一正确的答案。按这个想法，答案前后不一、凭空编造都是「坏掉了」，于是只会换个问法碰运气，或者干脆不敢用。真正的问题是没搞懂它的工作方式，所以也不知道该在哪里使劲。</p>
+<h2>它是怎么做到的</h2>
+<p><strong>读的书决定它会什么。</strong>图书馆里英文书最多，所以它的英文最好；小语种书少，它就弱，而且同样一句话，小语种要被拆成更多碎片，用起来更慢更贵。</p>
+<p><strong>礼仪课决定它怎么说。</strong>背书阶段花掉绝大部分功夫，礼仪课只占一小点，却让它从「会续写」变成「会回答」，还学会拒绝不该做的事。</p>
+<p><strong>掷骰子决定这一次说哪句。</strong>有个旋钮叫「温度」：调低，它几乎总挑分数最高的那个字，说话稳但呆板；调高，冷门的字也有机会被挑中，更有创意也更容易跑偏。<strong>答案前后不一，就是骰子掷出了不同点数；一本正经地编，是因为它只会挑「听起来像」的字，并不查证事实。</strong></p>
+<h2>带来了什么 / 该怎么选</h2>
+<p>知道了这些，你就知道该在哪儿使劲：要稳定、要格式整齐，就把旋钮调低、给它定好格式；要点子、要文案，就调高一点；担心它编，就别只信它一次的回答，多问几次挑最好的，或者给它资料让它照着答。诚实的代价是：<strong>骰子永远在，这些办法只能把出错的概率压低，没法把它变成一本绝对不出错的百科全书</strong>。</p>
+<h2>一句话记住</h2>
+<div class="tl">
+<p>大模型 = <strong>读遍图书馆的学徒 + 礼仪课 + 每次开口掷一次骰子</strong>；前后不一和凭空编造，都是骰子和「只求像、不求真」的自然结果。</p>
+</div>
+<p class="switch-hint">想看训练数据的语言偏差、Transformer 的预填充与解码、Chinchilla 规模律、SFT 与偏好微调、温度 / top-k / top-p 的机理、结构化输出的四种做法，以及幻觉的两个假说？ <a data-mode="deep">→ 切到精读版</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>一句话</h2>
+<p class="lead">你以为模型「知道」答案、只是偶尔出错，其实<strong>它每次都在一个概率分布里抽样</strong>：训练数据决定它会什么，后训练决定它怎么说，采样决定这一次说出哪句。这一章要建立的认知是：<strong>不一致与幻觉不是偶发 bug，而是这套机制的自然产物</strong>，用模型的人得知道每个旋钮在哪。</p>
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>参数 / 权重（parameters / weights）</strong>：模型里成千上亿个可调的数字，训练就是调它们；「7B 模型」指约 70 亿个参数。</li>
+<li><strong>token 与词表（vocabulary）</strong>：token 是模型处理文字的最小碎片；词表是模型认识的全部碎片的集合。</li>
+<li><strong>概率分布（probability distribution）</strong>：给每个可能结果分配一个可能性，全部加起来等于 1。</li>
+<li><strong>预训练（pre-training）</strong>：用海量无标注文本、靠「猜下一个 token」训练出底座模型，花掉绝大部分算力。</li>
+<li><strong>算力 / FLOP</strong>：FLOP 是一次浮点运算；训练要多少 FLOP，衡量的是一次训练有多贵。</li>
+<li><strong>GPU 与显存（GPU memory）</strong>：GPU 是做大规模并行计算的芯片；显存是它自带的高速内存，模型权重和中间结果都放在里面。</li>
+<li><strong>提示（prompt）</strong>：你发给模型的输入文字，包括指令、资料和问题。</li>
+</ul>
+</div>
+<h2>坐标</h2>
+<p>全书第 2 章，承接第 1 章「用别人的模型搭系统」的总纲，先把模型本身拆开讲清，后面的评测（第 3–4 章）、提示（第 5 章）、微调（第 7 章）、推理优化（第 9 章）都建立在这里的概念上。现实对应：任何调用 GPT、Claude、Llama 等模型、需要决定选哪个模型、温度设多少、怎么拿到稳定 JSON 的团队。</p>
+<h2>这章要解决什么</h2>
+<p>AI 工程师大多不训练模型，那为什么要懂模型怎么来的？因为<strong>模型的每一个「怪脾气」都能追溯到它的训练和采样方式</strong>。不懂的代价很具体：给缅甸语用户上线，账单和延迟是英语用户的数倍却不知道原因；客服机器人把同一个订单问题答出两种结论；要求输出 JSON，一百次里有几次少了括号，下游解析直接崩。</p>
+<p>书的处理方式是只讲<strong>对使用者有影响的设计决策</strong>：训练数据、模型架构与规模、后训练、采样。前三者由模型厂商决定，你只能「选」；采样是你调 API 时就能动的旋钮。</p>
+<h2>核心内容，讲透</h2>
+<h3>① 训练数据：模型只会它见过的东西</h3>
+<p>你以为大模型「读遍了互联网」所以什么都会，其实它的能力分布<strong>严格跟着数据分布走</strong>。常用的数据源是 Common Crawl 这类网页抓取集，书里给的统计是其中<strong>英语约占一半</strong>（约 46%），很多使用人口上亿的语言占比不到千分之一。后果有两层：低资源语言上模型更弱；同样一句话，这些语言要被切成更多 token。书引的一项测算里，缅甸语句子的 token 数中位数约是英语的 <strong>10 倍</strong>，意味着同样内容，延迟和按 token 计的账单都可能翻倍乃至数倍。</p>
+<p>同理，通用模型在药物发现、蛋白质结构这类数据很少公开的领域表现有限，所以才有在专门数据上训练的领域模型，如 DeepMind 的 AlphaFold（蛋白质结构）、Google 的 Med-PaLM 2（医疗问答）。<strong>选模型前先问：它的训练数据里有没有足够多我的语言和我的领域？</strong></p>
+<h3>② 架构：Transformer，以及一次回答的两个阶段</h3>
+<p>当下主流是 <strong>Transformer</strong>。它取代早先的循环网络（RNN）的关键是<strong>注意力机制（attention）</strong>：生成每个新 token 时，可以直接回头看输入里任意位置的 token，并给每个位置一个「该看多少」的权重，而不是像 RNN 那样把整段输入压进一个固定大小的摘要。</p>
+<p>一次推理分两步（图 1）。<strong>预填充（prefill）</strong>：把整段输入一次性并行处理，算出后面要反复用到的中间结果。<strong>解码（decode）</strong>：一个 token 一个 token 地往后生成，每步都依赖上一步，没法并行。所以<strong>长输入主要拖慢首 token，长输出则拖慢整体</strong>，这是第 9 章推理优化的起点。Transformer 也不是终点，书点名了 RWKV、Mamba 等状态空间模型（SSM）方向的替代架构，试图摆脱注意力随输入变长而代价暴涨的问题。</p>
+<figure>
+<svg viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<text x="20" y="26" fill="#8fbaff" font-size="12.5" font-weight="700">预填充 · 整段输入一次并行处理</text>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect x="20" y="40" width="64" height="30" rx="6"/><rect x="92" y="40" width="64" height="30" rx="6"/><rect x="164" y="40" width="64" height="30" rx="6"/><rect x="236" y="40" width="64" height="30" rx="6"/></g>
+<g fill="#e7ebf1" font-size="12" text-anchor="middle"><text x="52" y="60">法国</text><text x="124" y="60">的</text><text x="196" y="60">首都</text><text x="268" y="60">是</text></g>
+<rect x="20" y="82" width="280" height="26" rx="6" fill="rgba(91,157,249,0.06)" stroke="#5b9df9" stroke-dasharray="4 3"/>
+<text x="160" y="99" fill="#b9c0ca" font-size="11.5" text-anchor="middle">同一步算完，算力密集</text>
+<text x="20" y="140" fill="#8fbaff" font-size="12.5" font-weight="700">解码 · 一次只出一个 token，逐步往后</text>
+<g fill="rgba(155,108,245,0.22)" stroke="#9b6cf5" stroke-width="1.6"><rect x="20" y="154" width="70" height="30" rx="6"/><rect x="140" y="154" width="70" height="30" rx="6"/><rect x="260" y="154" width="70" height="30" rx="6"/></g>
+<g fill="#e7ebf1" font-size="12" text-anchor="middle"><text x="55" y="174">巴黎</text><text x="175" y="174">。</text><text x="295" y="174">[结束]</text></g>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#b1)"><line x1="92" y1="169" x2="136" y2="169"/><line x1="212" y1="169" x2="256" y2="169"/></g>
+<g fill="#7c8593" font-size="11.5"><text x="360" y="58">长输入 → 首 token 更慢</text><text x="360" y="172">长输出 → 总时长更长</text><text x="360" y="190">每步都要读一遍全部权重</text></g>
+</svg>
+<figcaption>图 1 · 一次推理的两个阶段：预填充可以并行，解码只能串行，这决定了延迟主要花在哪。</figcaption>
+</figure>
+<h3>③ 规模：参数、数据、算力三个数，以及 Chinchilla 规律</h3>
+<p>衡量规模有三个数：<strong>参数量</strong>（模型多大）、<strong>训练 token 数</strong>（读了多少）、<strong>训练 FLOP</strong>（花了多少算力）。参数量只是粗略信号：<strong>稀疏模型（sparse model）</strong>里大量参数平时不参与计算，典型是<strong>混合专家（mixture-of-experts, MoE）</strong>，把网络分成多组「专家」，每个 token 只路由给其中少数几组。Mixtral 8x7B 总参数 467 亿，每个 token 实际只用约 129 亿，所以推理成本和速度接近一个 13B 模型。</p>
+<p>给定算力预算，模型多大、数据多少最划算？DeepMind 的 <strong>Chinchilla 规模律（scaling law）</strong>给出经验答案：<strong>模型参数和训练 token 应该同比例放大</strong>，换算下来大约每个参数配 <code>20</code> 个训练 token，即 70 亿参数的模型约需 1400 亿 token。书补了两个现实修正：一是厂商常常有意「超量训练」小模型，因为推理成本跟着模型大小走，小模型多读点数据，用起来更省；二是规模化正撞上两堵墙，<strong>高质量人类文本快用完了</strong>，以及<strong>数据中心的电力</strong>。</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/pretraining-finetuning-day2.html" target="_blank" rel="noopener">AI/ML · Day 2 预训练与微调</a> — 预训练目标、数据配比，以及 SFT / RLHF 各自改动了什么，再往下一层</aside>
+<h3>④ 后训练：从「会续写」到「会回答」</h3>
+<p>预训练出来的模型只会续写：你问「怎么做蛋糕？」，它可能接着写出三个类似的问题，因为网上的问题列表就长这样，网上的内容也良莠不齐。<strong>后训练（post-training）</strong>修的就是这两点，分两步（图 2）：</p>
+<p><strong>监督微调（supervised finetuning, SFT）</strong>：用人写的高质量「指令 → 回答」示范数据继续训练，教它对话的格式。这类数据很贵，书提到 OpenAI 做 InstructGPT 时的标注者大多受过大学教育，一组长对话可能要写上半小时。<strong>偏好微调（preference finetuning）</strong>：让人比较同一问题的两个回答哪个更好，教它符合人类偏好。经典做法 <strong>RLHF</strong> 先用这些比较训练一个<strong>奖励模型（reward model）</strong>给回答打分，再用强化学习让模型去争取高分；<strong>DPO</strong> 省掉奖励模型，直接用偏好对训练，更简单，Llama 3 就转向了它。</p>
+<figure>
+<svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<rect x="16" y="30" width="180" height="72" rx="10" fill="rgba(91,157,249,0.08)" stroke="#5b9df9" stroke-width="1.4"/>
+<rect x="232" y="30" width="180" height="72" rx="10" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<rect x="448" y="30" width="176" height="72" rx="10" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.8"/>
+<g fill="#e7ebf1" font-size="13.5" font-weight="700" text-anchor="middle"><text x="106" y="56">预训练</text><text x="322" y="56">监督微调 SFT</text><text x="536" y="56">偏好微调</text></g>
+<g fill="#b9c0ca" font-size="11.5" text-anchor="middle"><text x="106" y="78">海量网页 · 猜下一个 token</text><text x="322" y="78">人写的「指令 → 回答」</text><text x="536" y="78">「A 比 B 好」· RLHF / DPO</text></g>
+<g fill="#7c8593" font-size="11" text-anchor="middle"><text x="106" y="94">绝大部分算力</text><text x="322" y="94">学会对话格式</text><text x="536" y="94">学会人类偏好</text></g>
+<g stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#b2)"><line x1="198" y1="66" x2="228" y2="66"/><line x1="414" y1="66" x2="444" y2="66"/></g>
+<rect x="16" y="124" width="608" height="1" fill="rgba(91,157,249,0.2)"/>
+<g font-size="11.5" fill="#8fbaff" text-anchor="middle"><text x="106" y="150">会续写，但不一定回答你</text><text x="322" y="150">会回答，但不一定答得好</text><text x="536" y="150">回答更有用，也更会拒绝</text></g>
+<text x="320" y="176" fill="#7c8593" font-size="11" text-anchor="middle">后训练只占一小部分算力，却决定了「用起来像不像助手」</text>
+</svg>
+<figcaption>图 2 · 一个对话模型的三步：预训练给能力，SFT 给格式，偏好微调给分寸。</figcaption>
+</figure>
+<p>书引了一个流传很广的比喻：预训练出的模型像一只来自网络杂糅的怪兽，SFT 给它套上体面的外表，偏好微调再给它画上笑脸。分量对比也很悬殊：以 InstructGPT 为例，<strong>后训练只占约 2% 的算力，预训练占约 98%</strong>，但决定了模型「好不好用」。</p>
+<h3>⑤ 采样：你手里真正能调的旋钮</h3>
+<p>模型每一步并不直接输出一个字，而是给词表里每个 token 打一个原始分 <strong>logit</strong>，再用 <strong>softmax</strong> 把分数换成概率。怎么从这个分布里挑，就是<strong>采样（sampling）</strong>。</p>
+<p><strong>贪心解码（greedy decoding）</strong>：永远挑概率最高的。适合分类这类有标准答案的任务，用于写作就单调、容易重复。<strong>温度（temperature）</strong>：挑之前先把 logit 除以温度。书的例子：两个 token 的 logit 是 1 和 2，温度为 1 时后者概率约 73%；温度降到 0.5，升到约 88%（图 3）。<strong>温度越低分布越尖、越稳定；越高越平、越有创意也越离谱</strong>，温度设 0 时实际就是贪心。<strong>top-k</strong>：只在分数最高的 k 个 token 里挑，顺便省掉对整个词表做 softmax 的计算。<strong>top-p（nucleus sampling）</strong>：按概率从高到低累加，加到 p（如 0.9）为止，只在这一小撮里挑，候选数随语境自动伸缩。另有<strong>停止条件</strong>：最大 token 数或停止词，防止又长又贵。</p>
+<figure>
+<svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<line x1="40" y1="150" x2="290" y2="150" stroke="#5b9df9" stroke-opacity="0.4"/>
+<line x1="350" y1="150" x2="600" y2="150" stroke="#5b9df9" stroke-opacity="0.4"/>
+<text x="165" y="14" fill="#8fbaff" font-size="12.5" font-weight="700" text-anchor="middle">温度 = 1</text>
+<text x="475" y="14" fill="#8fbaff" font-size="12.5" font-weight="700" text-anchor="middle">温度 = 0.5</text>
+<rect x="80" y="117" width="60" height="33" rx="4" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/>
+<rect x="190" y="62" width="60" height="88" rx="4" fill="rgba(155,108,245,0.3)" stroke="#9b6cf5" stroke-width="1.6"/>
+<rect x="390" y="137" width="60" height="13" rx="4" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/>
+<rect x="500" y="44" width="60" height="106" rx="4" fill="rgba(155,108,245,0.3)" stroke="#9b6cf5" stroke-width="1.6"/>
+<g fill="#e7ebf1" font-size="12" text-anchor="middle"><text x="110" y="110">27%</text><text x="220" y="55">73%</text><text x="420" y="130">12%</text><text x="530" y="37">88%</text></g>
+<g fill="#b9c0ca" font-size="11.5" text-anchor="middle"><text x="110" y="168">A · logit 1</text><text x="220" y="168">B · logit 2</text><text x="420" y="168">A · logit 1</text><text x="530" y="168">B · logit 2</text></g>
+<text x="320" y="186" fill="#7c8593" font-size="11" text-anchor="middle">同样的分数，温度越低，最高分那个越占优</text>
+</svg>
+<figcaption>图 3 · 温度改变的是分布的「尖锐程度」：降温让模型更稳，升温给冷门 token 更多机会。</figcaption>
+</figure>
+<p><strong>测试时计算（test-time compute）</strong>：既然每次抽样结果不同，就多抽几次再挑最好的，如 best-of-N，用奖励模型或验证器打分，或挑出现最多的答案。OpenAI 2021 年在小学数学题上发现，加一个验证器带来的提升约相当于模型放大 30 倍。代价是成本随抽样次数线性上涨。</p>
+<p><strong>结构化输出（structured outputs）</strong>：要 JSON、SQL 这类能被程序解析的输出，书给了从易到难的四种做法：提示里写清格式并给示例；<strong>后处理</strong>，修补常见小错如缺一个括号；<strong>约束采样（constrained sampling）</strong>，每一步只允许符合语法的 token 被选中；以及用格式化数据<strong>微调</strong>。</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/decoding-sampling-day45.html" target="_blank" rel="noopener">AI/ML · Day 45 解码与采样数学</a> — 温度、top-k、top-p、束搜索与约束解码的数学细节</aside>
+<h3>⑥ 概率性的两面：不一致与幻觉</h3>
+<p>采样让模型有创意，也带来两个用户最常抱怨的问题。<strong>不一致（inconsistency）</strong>有两种：同一输入、不同输出；输入只差一点、输出天差地别。缓解办法是固定温度、top-p 和随机种子，并<strong>缓存</strong>回答，但书提醒这仍不能百分之百保证一致，因为运行模型的硬件本身也会引入细微差异。</p>
+<p><strong>幻觉（hallucination）</strong>指输出与事实不符。书介绍了两个假说。其一来自 DeepMind（2021）的<strong>自我欺骗</strong>：模型分不清哪些是给它的输入、哪些是它自己刚生成的，一旦生成一句错话，就会把它当事实继续往下圆，像滚雪球。其二来自 OpenAI 的 John Schulman（2023）：<strong>标注者写示范回答时用的是人类自己的知识</strong>，模型并不具备那些知识，SFT 实际上在教它「说出自己不知道的东西」。对应的缓解是：要求模型只依据给定资料作答、允许它说「不知道」、要求简短回答以减少滚雪球的空间。<strong>没有一种方法能根除幻觉</strong>，所以评测（第 3–4 章）才那么重要。</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/hallucination-calibration-day48.html" target="_blank" rel="noopener">AI/ML · Day 48 幻觉与校准机制</a> — 幻觉从哪来、模型的「自信」和「正确」为什么对不上，以及校准方法</aside>
+<h2>关键权衡与选型</h2>
+<p class="tcap">表 1 · 采样参数怎么设</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>场景</th><th>建议</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>分类、抽取、写 SQL</th><td>温度 0 或很低，接近贪心</td><td>回答单调；同一错误会稳定复现</td></tr>
+<tr><th>客服、问答</th><td>低温度 + top-p，并缓存常见问题</td><td>仍可能不一致，需要评测兜底</td></tr>
+<tr><th>文案、头脑风暴</th><td>较高温度，如 0.7 以上</td><td>更容易跑题和编造</td></tr>
+<tr><th>高价值推理题</th><td>多次抽样 + 验证器挑最好</td><td>成本和延迟随抽样次数成倍增加</td></tr>
+</tbody></table></div>
+<p class="tcap">表 2 · 结构化输出的四种做法</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>做法</th><th>适合</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>提示 + 示例</th><td>起步，强模型上通常够用</td><td>不保证，总有少数输出不合规</td></tr>
+<tr><th>后处理</th><td>错误模式固定、可预测</td><td>只能补小错，结构错了救不回</td></tr>
+<tr><th>约束采样</th><td>格式必须 100% 合规</td><td>要能访问 logit 或用厂商的 JSON 模式；实现复杂，可能拖慢生成</td></tr>
+<tr><th>微调</th><td>格式固定、调用量大</td><td>要数据和训练；换模型就得重做</td></tr>
+</tbody></table></div>
+<p class="tcap">表 3 · 两类偏好微调</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>方法</th><th>怎么做</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>RLHF</th><td>先训练奖励模型打分，再用强化学习优化</td><td>流程长、调参难，但奖励模型可复用来挑回答</td></tr>
+<tr><th>DPO</th><td>直接用「A 比 B 好」的偏好对训练</td><td>更简单稳定；少了一个可单独使用的打分器</td></tr>
+</tbody></table></div>
+<h2>为什么重要 / 落到真实系统</h2>
+<p>这一章给的是<strong>选模型和调参数时的判断依据</strong>：选型时看训练数据覆盖了你的语言和领域没有、是 dense 还是 MoE、厂商做了什么后训练；调用时按任务设温度和 top-p；要可解析的输出就上约束采样或 JSON 模式；要可靠就多抽样加验证，并把幻觉当常态来设计。面试被问「为什么同一个 prompt 结果不稳定」，答「采样的随机性，加上输入的微小扰动会被放大」，再给出温度、种子、缓存这三个手段，就够了。</p>
+<div class="ev">
+<div class="evh">大厂实证 · 公开资料中的说法</div>
+<ul>
+<li><strong>OpenAI（2022）</strong>：InstructGPT 论文摘要写道，在人类评测中，<strong>13 亿参数的 InstructGPT 的输出比 1750 亿参数的 GPT-3 更受偏好</strong>，参数少了约 100 倍。这正是本章「后训练算力小、影响大」的出处。<span class="src">Ouyang et al., <a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">Training language models to follow instructions with human feedback</a>, arXiv 2022</span></li>
+<li><strong>DeepMind（2022）</strong>：Chinchilla 论文主张，算力最优的训练应让<strong>模型规模与训练 token 数同比例放大</strong>；用和 Gopher（2800 亿参数）相同的算力，700 亿参数、约 4 倍数据的 Chinchilla 在大量下游任务上全面胜出。<span class="src">Hoffmann et al., <a href="https://arxiv.org/abs/2203.15556" target="_blank" rel="noopener">Training Compute-Optimal Large Language Models</a>, arXiv 2022</span></li>
+<li><strong>Mistral AI（2023）</strong>：发布 Mixtral 时写明，它总共有 467 亿参数，<strong>但每个 token 只用 129 亿</strong>，因此速度和成本相当于一个 129 亿参数的模型。<span class="src">Mistral AI，<a href="https://mistral.ai/news/mixtral-of-experts" target="_blank" rel="noopener">Mixtral of experts</a>，2023-12</span></li>
+<li><strong>OpenAI（2021）</strong>：GSM8K 论文列出的主要贡献之一是，与只做微调相比，使用验证器带来的提升<strong>约等于把模型放大 30 倍</strong>，并且随数据增加扩展得更好。<span class="src">Cobbe et al., <a href="https://arxiv.org/abs/2110.14168" target="_blank" rel="noopener">Training Verifiers to Solve Math Word Problems</a>, arXiv 2021</span></li>
+</ul>
+</div>
+<p>四条放在一起，对应本章的四根杠杆：<strong>后训练、数据与参数的配比、稀疏架构、测试时计算</strong>。它们都说明「参数量越大越好」是过于粗糙的判断。</p>
+<h2>易错点与争议</h2>
+<ul>
+<li><strong>「参数越多越强」</strong>：数据量、后训练和是否 MoE 同样关键；13 亿参数的 InstructGPT 胜过 1750 亿的 GPT-3。</li>
+<li><strong>「温度 0 就完全确定」</strong>：固定参数和种子能大幅减少不一致，但硬件与批处理仍可能引入差异；要严格一致就缓存。</li>
+<li><strong>「幻觉是可以修掉的 bug」</strong>：书给出的两个假说都指向训练与采样方式本身，只能压低，不能根除。</li>
+<li><strong>按英语估成本</strong>：低资源语言 token 数可能是英语的数倍，成本和延迟要按目标语言实测。</li>
+<li><strong>只靠提示拿 JSON</strong>：大多数时候可行，但量大时总会遇到不合规的那几次，关键链路要有约束采样或后处理兜底。</li>
+<li><strong>时代局限</strong>：书写于 2024 年，具体模型、数据配比和规模数字会很快过时；推理模型兴起后，「测试时计算」的分量比书里写的更重。Chinchilla 的「20 倍」是算力最优点，不是推理成本最优点，后来的 Llama 系列都远超这个比例训练。</li>
+</ul>
+<h2>要点</h2>
+<div class="tl">
+<p>① 模型只会它见过的：训练数据里英语约占一半，低资源语言更弱、token 更多、更贵。</p>
+<p>② Transformer 靠注意力直接回看任意位置；推理分并行的预填充和串行的解码，长输入拖慢首 token。</p>
+<p>③ 规模看参数、token、FLOP 三个数；MoE 让总参数和实际计算量脱钩。</p>
+<p>④ Chinchilla：参数和数据同比例放大，约每个参数 20 个 token；数据和电力是规模化的两堵墙。</p>
+<p>⑤ 后训练 = SFT 教格式 + 偏好微调教分寸（RLHF / DPO），算力约 2%，决定好不好用。</p>
+<p>⑥ 采样：logit → softmax → 按温度、top-k、top-p 挑；温度低则稳，高则野。</p>
+<p>⑦ 测试时计算：多抽样再挑最好，验证器的提升约等于模型放大 30 倍，代价是成本倍增。</p>
+<p>⑧ 结构化输出四法：提示、后处理、约束采样、微调，越往后越可靠也越贵。</p>
+<p>⑨ 不一致与幻觉是概率性的自然产物；幻觉两个假说：滚雪球式自我欺骗、示范数据超出模型知识。</p>
+</div>
+</div>
+<footer>专业书籍精读 · 读完这页 ≈ 拿到这一章的核心；想要完整案例与延伸，再去翻原书。</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>
