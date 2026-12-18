@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering Ch 3 · Evaluation Methodology: Perplexity, Exact Evaluation, AI as a Judge and Pairwise Ranking — Book Deep Read 231</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · AI Engineering · Chapter 3</p>
+<h1>Evaluation Methodology: how do you know an answer is good when there is no right answer?</h1>
+<p class="sub">AI Engineering · Ch 3 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch03-evaluation-methodology-book231.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Simple</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>Ask an AI to write an apology letter. Is it a good one? A math problem has one correct answer, so you just check it. A letter, a summary or a customer-support reply has no single correct version. This chapter is about <strong>how to grade an AI when there is no answer key</strong>. For companies building AI products, the hardest part is often not building the thing but knowing whether it can be trusted.</p>
+<h2>A strange thing first</h2>
+<p>Exams keep running out. Researchers write a hard test for AI, and within a year or two the AI scores near the top, so they have to write a harder one. <strong>The smarter the student, the harder it is to write a test that still separates good from great</strong>, and the smarter the answer, the harder it is for an ordinary person to tell whether it is right.</p>
+<h2>Why the old world struggles</h2>
+<p>Older programs did one narrow job, like flagging spam, and right or wrong was obvious. Today's AI can write anything, and one question can have a hundred good answers. Comparing word by word against a "model answer" fails too: a good answer that says the same thing in different words is marked wrong, while one that looks similar but means something wrong scores well.</p>
+<h2>How it works</h2>
+<p><strong>If you can check the answer, check it.</strong> Code is the easy case: actually run it and see whether it passes the tests, like checking whether a key opens the lock, whatever the key looks like.</p>
+<p><strong>If you cannot, ask another AI to be the grader.</strong> Give it the grading rules and let it score the answer and explain why. It is fast, cheap, and often agrees with human judges. But this grader has habits: it likes long answers, it likes whichever answer it read first, and it likes answers that sound like its own writing.</p>
+<p><strong>If scoring is hard, compare.</strong> Asking someone "how many points is this dish worth?" is hard; asking "which of these two tastes better?" is easy. One popular website lets thousands of people casually compare two AIs' answers, then adds up the wins and losses into a leaderboard, the way chess players get ratings.</p>
+<h2>What it gives you / how to choose</h2>
+<p>Where you can run tests, run tests. Where there is no answer key, use an AI grader, but write clear rules and have real people spot-check it. To pick one model out of several, look at the head-to-head rankings. The honest cost: <strong>a leaderboard tells you who beats whom, not whether the winner is good enough to hand to your users</strong>.</p>
+<h2>One line to remember</h2>
+<div class="tl">
+<p>Three rulers for grading AI: <strong>check the answer if you can, ask an AI grader if you can't, and compare when you can't score</strong>. Every ruler is bent somewhere; know where.</p>
+</div>
+<p class="switch-hint">Want to know what perplexity actually measures, how pass@k differs from BLEU, the three ways to use an AI judge and its three biases, why Elo rankings don't scale, and the trade-offs between them? <a data-mode="deep">→ Switch to Deep</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">You think evaluation is the sign-off step after the model is built; in fact <strong>it is the hardest and most often skipped step in AI engineering</strong>: the stronger the model and the more open-ended its output, the less there is an answer key to check against. The idea this chapter builds is that evaluation has three families of tools, <strong>exact evaluation, AI as a judge, and comparative evaluation</strong>, and each one buys a convenience with a bias. Know where the bias is before you use it.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Benchmark</strong>: a fixed public set of questions plus a scoring method, so different models take the same exam.</li>
+<li><strong>Reference / ground truth</strong>: a "correct answer" written in advance by people, used to compare against model output.</li>
+<li><strong>Token</strong>: the smallest chunk of text a model processes; a word may be one token or several.</li>
+<li><strong>Probability distribution</strong>: a likelihood assigned to each possible outcome, adding up to 1; at every step a model produces one over "the next token".</li>
+<li><strong>Embedding</strong>: a list of numbers (a vector) representing a piece of text; texts with similar meanings get nearby vectors.</li>
+<li><strong>Prompt</strong>: the input text sent to a model, including instructions, context and the question.</li>
+<li><strong>Post-training</strong>: the stage after pre-training that uses demonstrations and preference data to turn a model into a helpful assistant (see Chapter 2).</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 3 is the methods half of the book's two evaluation chapters. It follows Chapter 2's point that models are probabilistic and lays out <strong>which evaluation tools exist, how they work and how they are biased</strong>; Chapter 4 then turns them into an evaluation pipeline for a real product. In practice it applies to any team that has to answer "after switching models or editing the prompt, did things get better or worse?"</p>
+<h2>What problem this chapter solves</h2>
+<p>The book is blunt: <strong>evaluation is one of the biggest obstacles to bringing AI applications to production</strong>. It is hard for four reasons. First, <strong>the smarter the model, the harder it is to evaluate</strong>: anyone can grade grade-school math, but spotting the error in a summary of a medical plan takes expertise. Second, <strong>outputs are open-ended</strong>: a classic classifier picks from a few labels, while today one question has countless good answers, so you cannot check them all against one reference. Third, <strong>models are black boxes</strong>: vendors often don't disclose architecture, data or training details, so you can only infer from outputs. Fourth, <strong>public benchmarks saturate fast</strong>: GLUE came out in 2018 and within about a year models had passed non-expert human performance, so the harder SuperGLUE followed in 2019; MMLU was followed by MMLU-Pro.</p>
+<p>Skipping this has a concrete cost. You launch a support bot and <strong>don't know whether it is wrong 1% or 10% of the time</strong>. You switch to a cheaper model and halve the bill, but can't say how much quality you lost. The book notes that many teams stop at "look at a few examples, seems fine", the familiar vibe check. Investment is lopsided too: the book's survey of open-source AI projects on GitHub found far fewer evaluation tools than modeling and training tools.</p>
+<h2>The core ideas, explained</h2>
+<h3>① Language modeling metrics: what perplexity measures</h3>
+<p>You think perplexity scores how good a model is; in fact it measures one thing: <strong>how unsure the model is about the next token</strong>. The book starts from information theory. <strong>Entropy</strong> measures how much information each token of a language carries on average; the harder text is to predict, the higher the entropy. <strong>Cross entropy</strong> measures how hard it is for a given model to predict the next token on given data. <strong>Perplexity (PPL)</strong> is cross entropy exponentiated, and the intuition is: <strong>a perplexity of 3 means the model is, at each step, as torn as if choosing among 3 equally likely options</strong>; a perfect predictor has perplexity 1. Two variants, BPC (bits per character) and BPB (bits per byte), change the unit to characters or bytes so models with different tokenizers can be compared.</p>
+<p>A few regularities: more structured text (code, templated HTML) gives lower perplexity; a bigger vocabulary means more options and higher perplexity; a longer context tells the model more and lowers it. The book also gives an important warning: <strong>post-training raises perplexity</strong>, because the model no longer just reproduces the distribution of web text, so for chat models perplexity is a poor ruler of quality. Its real uses lie elsewhere: <strong>detecting data contamination</strong> (unusually low perplexity on a benchmark suggests the model saw those questions in training), <strong>deduplicating training data</strong> (only add data with high perplexity, i.e. data the model doesn't know yet), and <strong>spotting abnormal text</strong> (gibberish has very high perplexity).</p>
+<h3>② Exact evaluation: if you can check, don't guess</h3>
+<p><strong>Exact evaluation</strong> means the judgment has no subjective element: the same output always gets the same score. It takes two routes.</p>
+<p><strong>Functional correctness</strong>: does the output accomplish the task? The classic case is code: run the generated code against unit tests. The HumanEval and MBPP benchmarks do this, usually with the metric <code>pass@k</code>: generate k answers per problem, count the problem as solved if any one passes, and report the fraction solved. The same idea works for SQL (run it and check the result), game bots (check the score) and scheduling (check how much the produced schedule saves).</p>
+<p><strong>Similarity to a reference</strong>, in four grades from coarse to fine: <strong>exact match</strong>, for short unique answers like "what is 1 + 1"; <strong>lexical similarity</strong>, counting shared words or phrases (n-grams), as in BLEU and ROUGE, or counting how many edits turn one text into the other (edit distance); and <strong>semantic similarity</strong>, turning both texts into embeddings and checking how close the vectors are (usually cosine similarity, where closer to 1 means more alike), as in BERTScore. The book names two hard limits of the reference route: <strong>references must be written by people, which is slow and costly, and they can be wrong</strong>; and <strong>looking similar is not being correct</strong>. OpenAI's Codex paper found that for generated code, BLEU score is not a reliable indicator of whether it actually works. Semantic similarity does better, but it is only as good as the embedding model, and it is slower and more expensive to compute.</p>
+<figure>
+<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<line x1="30" y1="40" x2="608" y2="40" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#m1)"/>
+<text x="30" y="26" fill="#8fbaff" font-size="12">objective · reproducible</text>
+<text x="610" y="26" fill="#8fbaff" font-size="12" text-anchor="end">subjective · handles open-ended output</text>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4">
+<rect x="20" y="62" width="140" height="70" rx="9"/><rect x="176" y="62" width="140" height="70" rx="9"/><rect x="332" y="62" width="140" height="70" rx="9"/></g>
+<rect x="488" y="62" width="136" height="70" rx="9" fill="rgba(155,108,245,0.2)" stroke="#9b6cf5" stroke-width="1.8"/>
+<g fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle"><text x="90" y="88">Functional</text><text x="246" y="88">Lexical</text><text x="402" y="88">Semantic</text><text x="556" y="88">AI as a judge</text></g>
+<g fill="#b9c0ca" font-size="11" text-anchor="middle"><text x="90" y="110">run tests · pass@k</text><text x="246" y="110">BLEU · ROUGE</text><text x="402" y="110">embeddings · BERTScore</text><text x="556" y="110">score by criteria</text></g>
+<g fill="#7c8593" font-size="10.5" text-anchor="middle"><text x="90" y="160">needs auto-checking</text><text x="246" y="160">needs references</text><text x="402" y="160">needs references</text><text x="556" y="160">reference optional</text>
+<text x="90" y="180">mostly code-like tasks</text><text x="246" y="180">rewording is penalized</text><text x="402" y="180">only as good as embedder</text><text x="556" y="180">biased, drifts</text></g>
+<text x="320" y="208" fill="#7c8593" font-size="11" text-anchor="middle">further right: more tasks covered, and the scorer itself needs evaluating</text>
+</svg>
+<figcaption>Figure 1 · The spectrum of evaluation methods: from checking answers to hiring a judge, you gain coverage and give up certainty.</figcaption>
+</figure>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/evaluation-benchmarks-day15.en.html" target="_blank" rel="noopener">AI/ML · Day 15 Evaluation and Benchmarks</a> — what the major benchmarks test, how to detect contamination, and why benchmarks saturate</aside>
+<h3>③ AI as a judge: the most used, and the most in need of doubt</h3>
+<p><strong>AI as a judge</strong> means using one model to evaluate another model's output. It caught on fast for practical reasons: <strong>far cheaper and faster than human raters, it can work without a reference, and it can explain its score</strong>. The research the book cites shows that strong-model judges can agree with human raters more than 80% of the time, about the same as humans agree with each other.</p>
+<p>It is used three ways: <strong>scoring on its own</strong> (given a question and answer, give 1 to 5), <strong>comparing to a reference</strong> (does the answer match the reference?), and <strong>pairwise comparison</strong> (given two answers, which is better?). A judge prompt must state at least three things: the task, the criteria and the scoring system. The book recommends <strong>small discrete scales</strong> (1–5, or pass/fail) with an example for each level, because models are unstable when asked for continuous scores.</p>
+<figure>
+<svg viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<g fill="rgba(91,157,249,0.1)" stroke="#5b9df9" stroke-width="1.3">
+<rect x="16" y="20" width="190" height="40" rx="8"/><rect x="16" y="72" width="190" height="40" rx="8"/><rect x="16" y="124" width="190" height="40" rx="8"/></g>
+<g fill="#e7ebf1" font-size="11.5" text-anchor="middle"><text x="111" y="45">question + answer</text><text x="111" y="97">question + answer + reference</text><text x="111" y="149">question + answer A + answer B</text></g>
+<rect x="260" y="56" width="140" height="72" rx="10" fill="rgba(155,108,245,0.2)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="330" y="86" fill="#e7ebf1" font-size="13.5" font-weight="700" text-anchor="middle">Judge model</text>
+<text x="330" y="106" fill="#b9c0ca" font-size="11" text-anchor="middle">task · criteria · scale</text>
+<g stroke="#9b6cf5" stroke-width="1.3" marker-end="url(#m2)"><line x1="208" y1="40" x2="258" y2="76"/><line x1="208" y1="92" x2="258" y2="92"/><line x1="208" y1="144" x2="258" y2="110"/></g>
+<g fill="#b9c0ca" font-size="12"><text x="428" y="45">→ score 1–5</text><text x="428" y="97">→ match / no match</text><text x="428" y="149">→ A better / B better</text></g>
+<rect x="16" y="182" width="608" height="38" rx="8" fill="rgba(91,157,249,0.06)" stroke="#5b9df9" stroke-dasharray="4 3"/>
+<text x="320" y="206" fill="#8fbaff" font-size="12" text-anchor="middle">biases: first position wins · longer wins · sounds-like-me wins</text>
+</svg>
+<figcaption>Figure 2 · Three ways to use an AI judge; the same judge carries the same few biases into all three.</figcaption>
+</figure>
+<p>Its limits fall into four groups. <strong>Inconsistency</strong>: the judge is probabilistic too, so the same answer may get different scores on two runs. <strong>Criteria ambiguity</strong>: the book compares "faithfulness"-style criteria built into several evaluation tools; the names match, but the definitions and scales differ, so scores from different tools aren't comparable. Change the judge's model or prompt and scores stop being comparable as well, so <strong>the judge itself must be versioned and logged</strong>. <strong>Cost and latency</strong>: calling a strong model to score every answer can cost close to generating the answer; in production teams often evaluate a sample instead. <strong>Biases</strong>: <strong>self-bias</strong>, where the MT-Bench paper measured GPT-4 favoring itself with about a 10% higher win rate and Claude-v1 with about 25%; <strong>position bias</strong>, favoring the first answer in a pair; and <strong>verbosity bias</strong>, favoring longer answers even when the extra length contains errors.</p>
+<p>Who should judge? A model stronger than the one being evaluated, a weaker and cheaper one, or even the same model judging itself. The book also covers small specialized judges: <strong>reward models</strong> (score a question–answer pair; the RLHF of Chapter 2 uses one), <strong>reference-based judges</strong> (such as BLEURT and Prometheus) and <strong>preference models</strong> (such as PandaLM, which directly picks the better of two answers).</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/llm-as-judge-day54.en.html" target="_blank" rel="noopener">AI/ML · Day 54 LLM-as-Judge Bias and Calibration</a> — how to measure and calibrate position, verbosity and self-preference bias, one level deeper</aside>
+<h3>④ Comparative evaluation: from head-to-heads to a leaderboard</h3>
+<p>You think a leaderboard gives each model an absolute score; in fact <strong>it only records who beat whom</strong>. The rationale is simple: for people, scoring one answer is hard, but saying which of two answers is better is easy. Raters (human or AI) pick the better answer in each pair, and a ranking algorithm turns many wins and losses into scores. The best known is LMSYS's <strong>Chatbot Arena</strong>: users type any question, see answers from two anonymous models and vote for the better one; votes are turned into rankings with <strong>Elo</strong> (the chess rating system) or models like <strong>Bradley-Terry</strong>, whose shared idea is "beating a strong opponent gains you a lot, losing to a weak one costs you a lot".</p>
+<figure>
+<svg viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<g fill="rgba(91,157,249,0.1)" stroke="#5b9df9" stroke-width="1.3">
+<rect x="16" y="24" width="150" height="34" rx="7"/><rect x="16" y="70" width="150" height="34" rx="7"/><rect x="16" y="116" width="150" height="34" rx="7"/></g>
+<g fill="#e7ebf1" font-size="12" text-anchor="middle"><text x="91" y="46">A beats B</text><text x="91" y="92">B beats C</text><text x="91" y="138">A beats C</text></g>
+<text x="91" y="176" fill="#7c8593" font-size="11" text-anchor="middle">thousands of votes</text>
+<rect x="228" y="60" width="150" height="56" rx="10" fill="rgba(155,108,245,0.2)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="303" y="84" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">Ranking algorithm</text>
+<text x="303" y="103" fill="#b9c0ca" font-size="11" text-anchor="middle">Elo · Bradley-Terry</text>
+<g stroke="#9b6cf5" stroke-width="1.3" marker-end="url(#m3)"><line x1="168" y1="88" x2="224" y2="88"/><line x1="380" y1="88" x2="436" y2="88"/></g>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.3"><rect x="440" y="28" width="184" height="30" rx="6"/><rect x="440" y="66" width="184" height="30" rx="6"/><rect x="440" y="104" width="184" height="30" rx="6"/></g>
+<g fill="#e7ebf1" font-size="12"><text x="452" y="48">1 · A</text><text x="452" y="86">2 · B</text><text x="452" y="124">3 · C</text></g>
+<text x="532" y="160" fill="#7c8593" font-size="11" text-anchor="middle">relative position only</text>
+<text x="532" y="178" fill="#7c8593" font-size="11" text-anchor="middle">no "good enough"</text>
+</svg>
+<figcaption>Figure 3 · Comparative evaluation: collect pairwise wins, then compute a ranking; it tells you who is stronger, not how strong.</figcaption>
+</figure>
+<p>The book lists four challenges. <strong>Scalability</strong>: the number of model pairs grows with the square of the number of models; 100 models make 4,950 pairs, each needing enough votes to be trustworthy. Ranking algorithms therefore assume <strong>transitivity</strong> (if A beats B and B beats C, A beats C), which human preferences don't always obey. <strong>Lack of standardization and quality control</strong>: crowdsourced prompts are all over the place, many just greetings or trivia that can't separate strong models from weak ones, and voters may click carelessly, which is hard to police. <strong>Relative is not absolute</strong>: knowing B beats A 51% of the time still doesn't tell you whether B is good enough, or whether that 1% is worth paying twice as much. <strong>Not necessarily relevant to you</strong>: a public leaderboard reflects preferences on the general public's questions, not your support or coding workload. The upside is real: comparative evaluation is <strong>much harder to saturate</strong>, since as long as new models arrive there is always something to compare, and it directly measures what people actually prefer.</p>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · Choosing among evaluation methods</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Method</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Functional correctness</th><td>Code, SQL, tasks whose results can be checked automatically</td><td>Needs tests or an execution sandbox; most open-ended tasks can't use it</td></tr>
+<tr><th>Exact / lexical match</th><td>Short unique answers; older tasks like translation with many references</td><td>References are costly; paraphrases are penalized, wrong-but-similar answers score</td></tr>
+<tr><th>Semantic similarity</th><td>A reference exists but wording may vary</td><td>Depends on the embedding model; slower and pricier</td></tr>
+<tr><th>AI as a judge</th><td>Open-ended output, no reference, fast iteration</td><td>Inconsistent and biased; scores not comparable across judges; pay per call</td></tr>
+<tr><th>Pairwise ranking</th><td>Picking one model among several candidates</td><td>Relative only; pairs grow with the square of model count; crowd quality is hard to control</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Three judge biases and common mitigations</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Bias</th><th>Symptom</th><th>Mitigation</th></tr></thead>
+<tbody>
+<tr><th>Self-bias</th><td>Favors its own or same-family outputs</td><td>Use a judge from a different model family; vote across several judges</td></tr>
+<tr><th>Position bias</th><td>Favors the first answer in a pair</td><td>Judge twice with A/B swapped; disagreement counts as a tie</td></tr>
+<tr><th>Verbosity bias</th><td>Favors longer answers</td><td>Put conciseness in the criteria; analyze scores against length</td></tr>
+</tbody></table></div>
+<p>One practical rule: <strong>wherever exact evaluation works, don't use an AI judge</strong>. When you must use one, first check its agreement with humans on a few dozen to a few hundred hand-labeled examples, and only then let it score in bulk.</p>
+<h2>Why it matters / in real systems</h2>
+<p>Evaluation decides whether you can iterate with confidence: after switching models, editing prompts or adding RAG, only a stable ruler can tell you whether things improved. Asked in an interview or design review "how do you evaluate an LLM application?", a complete answer is: <strong>run tests where you can, use semantic similarity where references exist, use an AI judge for open-ended output and calibrate it against human labels, consult pairwise rankings when shortlisting models, and do final acceptance on your own data</strong>.</p>
+<div class="ev">
+<div class="evh">Industry evidence · what the public record says</div>
+<ul>
+<li><strong>OpenAI (2021)</strong>: the Codex paper released HumanEval, which measures functional correctness with unit tests. Its abstract says Codex solves 28.8% of problems with a single sample, and 70.2% when <strong>sampling 100 times per problem and counting any pass</strong>. This is where <code>pass@k</code> comes from. <span class="src">Chen et al., <a href="https://arxiv.org/abs/2107.03374" target="_blank" rel="noopener">Evaluating Large Language Models Trained on Code</a>, arXiv 2021</span></li>
+<li><strong>UC Berkeley and others (LMSYS, 2023)</strong>: the MT-Bench paper uses strong models as judges and reports that GPT-4 judges reach <strong>over 80% agreement</strong> with human preferences, matching human–human agreement, while systematically analyzing position, verbosity and self-enhancement bias. <span class="src">Zheng et al., <a href="https://arxiv.org/abs/2306.05685" target="_blank" rel="noopener">Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena</a>, NeurIPS 2023</span></li>
+<li><strong>LMSYS (2024)</strong>: the Chatbot Arena paper describes ranking models with crowdsourced pairwise comparisons, <strong>having amassed over 240K votes</strong>, and reports that crowdsourced votes agree well with expert raters. <span class="src">Chiang et al., <a href="https://arxiv.org/abs/2403.04132" target="_blank" rel="noopener">Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference</a>, arXiv 2024</span></li>
+<li><strong>NYU, DeepMind and others (2019)</strong>: the SuperGLUE paper states that performance on GLUE had surpassed non-expert humans, leaving limited headroom, so a harder benchmark was needed. A textbook case of benchmark saturation. <span class="src">Wang et al., <a href="https://arxiv.org/abs/1905.00537" target="_blank" rel="noopener">SuperGLUE: A Stickier Benchmark for General-Purpose Language Understanding Systems</a>, NeurIPS 2019</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/super-individual/eval-eng-day6.en.html" target="_blank" rel="noopener">Super Individual · Day 6 Eval Engineering</a> — turning these methods into an eval set and regression loop you can run every day on your own project</aside>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"Low perplexity means a good model"</strong>: perplexity only measures confidence about the next token; post-training raises it, so it is a poor way to compare chat models.</li>
+<li><strong>"High BLEU means a good answer"</strong>: lexical similarity is not correctness, especially for code; if you can run tests, run them.</li>
+<li><strong>"AI judge scores are objective"</strong>: the judge is a biased scorer that shifts with its model and prompt; change the judge and historical scores are no longer comparable.</li>
+<li><strong>Trusting a single score</strong>: the judge is probabilistic too; for important conclusions, judge multiple times or with the order swapped.</li>
+<li><strong>"Pick the #1 on the leaderboard"</strong>: a ranking is only relative position on general-public questions; whether it is good enough and worth the price must be tested on your own data.</li>
+<li><strong>Limits of its time</strong>: the book was written in 2024 and the models and benchmarks it names will date quickly; public leaderboards have since been criticized for targeted overfitting, which only strengthens the point that benchmarks saturate and leaderboards get gamed.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>① Evaluation is hard for four reasons: smarter models are harder to judge, outputs are open-ended, models are black boxes, and public benchmarks saturate fast.</p>
+<p>② Perplexity = how torn the model is about the next token; post-training raises it; it is mainly useful for detecting contamination, deduplicating data and spotting abnormal text.</p>
+<p>③ Exact evaluation has two routes: functional correctness (run tests, <code>pass@k</code>) and similarity to a reference (exact match, lexical, semantic).</p>
+<p>④ References are costly and can be wrong; looking similar is not being correct.</p>
+<p>⑤ An AI judge is used three ways: score alone, compare to a reference, compare two answers; the prompt must state the task, criteria and scale.</p>
+<p>⑥ Four limits of judges: inconsistency, ambiguous criteria, cost, and bias (self, position, verbosity); version the judge too.</p>
+<p>⑦ Comparative evaluation turns wins into rankings (Elo / Bradley-Terry); hard to saturate, but relative only.</p>
+<p>⑧ Ranking pitfalls: pairs grow with the square of model count, crowd quality is hard to control, and "who is stronger" isn't "good enough".</p>
+<p>⑨ Rule: use exact evaluation wherever possible; calibrate any judge against human labels; do final acceptance on your own data.</p>
+</div>
+</div>
+<footer>Book Deep Read · Finish this page ≈ get the core of the chapter; go to the original book for full cases and extensions.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>
