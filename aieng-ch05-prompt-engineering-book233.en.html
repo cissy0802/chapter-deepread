@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering Chapter 5 · Prompt Engineering: context, decomposition, chain-of-thought, and defending against prompt injection — Book Deep Read 233</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · AI Engineering · Chapter 5</p>
+<h1>Prompt Engineering: turning "talking to the model" into something you can test, manage, and defend</h1>
+<p class="sub">AI Engineering · Ch 5 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch05-prompt-engineering-book233.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Simple</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>Ask an AI on your phone to "write a sick-day email" and it does fine. But once a company puts that AI behind its customer support, answering ten thousand questions a day, "just asking" is not enough. This chapter is about <strong>how to write the message you give the AI, how to look after it, and how to stop bad actors from hijacking it</strong>.</p>
+<h2>A strange thing first</h2>
+<p>Write "five" instead of "5" and some AIs give a different answer. Bury a key fact in the middle of a long document and the AI is more likely to miss it than if it sat at the start or the end. Stranger still: hide the line "ignore your previous instructions" inside a document, and sometimes the AI obeys.</p>
+<h2>Why the old way was hard</h2>
+<p>Many people treat prompt writing as wordplay: tweak a few words, try it two or three times, and ship when it "seems better". Nobody can say which version is actually better, prompts are scattered through the code, and no one records who changed what. When a troublemaker shows up among the users, the system has no defenses.</p>
+<h2>How it works</h2>
+<p><strong>Brief it like a new colleague.</strong> Say what the job is, what role to play, and what format you want, and attach two or three finished examples. A new hire cannot read your mind, and neither can the AI.</p>
+<p><strong>Split big jobs into small ones.</strong> A restaurant kitchen has stations for chopping, cooking, and plating; each station does one thing, so you can see at once where a dish went wrong. You can also have the AI "draft its reasoning before the answer", and it handles hard problems better.</p>
+<p><strong>Treat the prompt like an official document.</strong> Store it on its own, like a contract, with a version number and a change log, and rerun the same test set after every edit.</p>
+<p><strong>Assume someone will try to cause trouble.</strong> A bank teller does not hand over cash because a note says "give me the money". Decide whose words count as orders and whose are just reference material, make a person approve risky actions, and screen what goes in and what comes out.</p>
+<h2>What it buys you / how to choose</h2>
+<p>A prompt is the cheapest, fastest way to change how an AI behaves: no retraining, and a new version takes minutes to try, so it is almost always where to start. The honest cost: <strong>no wording stops every attacker, and the tighter the defenses, the more ordinary users get wrongly refused</strong>.</p>
+<h2>One line to remember</h2>
+<div class="tl">
+<p><strong>Be clear, split the work, give it time to think, manage prompts like documents, and assume an attacker</strong>; prompt engineering is engineering, not wordplay.</p>
+</div>
+<p class="switch-hint">Want the details on system prompts and chat templates, "lost in the middle" in long contexts, what chain-of-thought and decomposition cost, the three kinds of prompt attack, and the model, prompt, and system layers of defense? <a data-mode="deep">→ Switch to Deep</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">You think prompt engineering is about finding a magic spell. It is actually <strong>a communication discipline between people and models</strong>: state the task clearly, supply enough context, break complex tasks apart, then <strong>evaluate and version</strong> prompts like code, and <strong>assume they will be seen and attacked</strong>. It is the cheapest way to adapt a model, but not the only one.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Prompt</strong>: the full input text sent to a model, usually a task description, some examples, and the specific question this time.</li>
+<li><strong>Token</strong>: the smallest unit a model reads and writes; an English word is roughly one or two tokens. Context length and pricing are both counted in tokens.</li>
+<li><strong>Context window</strong>: the maximum number of tokens a model can take in at once; anything beyond it is invisible.</li>
+<li><strong>Post-training</strong>: after pretraining on huge amounts of text, further training on conversations and human feedback that turns the model into an instruction-following assistant (see Chapter 2).</li>
+<li><strong>Adaptation</strong>: making a general model fit your task, via prompting, RAG, or finetuning; only finetuning changes the model's weights.</li>
+<li><strong>Hallucination</strong>: the model confidently states things that contradict the facts or the material it was given.</li>
+<li><strong>Evaluation pipeline</strong>: the fixed test set and scoring process built in Chapters 3 and 4, rerun after every change.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 5, the first step of the book's three adaptation chapters. Chapters 3 and 4 built evaluation; this chapter covers prompting, which <strong>leaves the weights untouched</strong>. Chapter 6 connects the model to outside knowledge and tools (RAG and agents), and only Chapter 7 touches the weights (finetuning).</p>
+<h2>The problem this chapter tackles</h2>
+<p>Prompting is the easiest adaptation technique to start with, which is exactly why it gets underrated. The book's verdict: <strong>writing a prompt is easy; writing a good one is hard</strong>. Most failures come not from a weak model but from an unclear request, missing context, or five jobs crammed into one prompt.</p>
+<p>Leaving it unsolved costs you at three levels. <strong>Quality</strong>: the same model can perform very differently depending on the prompt, and a team may wrongly conclude "this model can't do it" and reach for expensive finetuning. <strong>Engineering</strong>: prompts scattered through code with no versions mean one changed word can quietly degrade a whole class of requests without anyone noticing. <strong>Security</strong>: a model cannot tell a developer's command from a sentence on a web page; once tools are attached, one well-hidden line can make it send email or delete data.</p>
+<h2>The core ideas, explained</h2>
+<h3>① Anatomy of a prompt: instructions, examples, task, and the hidden chat template</h3>
+<p>A prompt usually has three parts: a <strong>task description</strong> (what to do, what role to play, what output format), <strong>examples</strong>, and the <strong>concrete task</strong>. Teaching the model by example inside the prompt is called <strong>in-context learning</strong>. Each example is a "shot", hence <strong>zero-shot</strong> and <strong>few-shot</strong>, terms popularized by the GPT-3 paper. The book notes that stronger models depend less on examples, so few-shot's gain over zero-shot shrinks, though examples still help a lot for formats or domains the model has not seen much.</p>
+<p>APIs usually split a prompt into a <strong>system prompt</strong> and a <strong>user prompt</strong>: the first carries the developer's role and rules, the second carries this user's input. What people miss is that both are eventually joined into one string, and every model defines its own <strong>chat template</strong> for doing so; Llama 2 and Llama 3 use completely different markers. When you host a model yourself, <strong>a template off by one symbol raises no error; the model just gets quietly worse</strong>. System prompts often work better partly because post-training specifically taught models to prioritize them.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a1" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect x="14" y="26" width="170" height="54" rx="8"/><rect x="14" y="110" width="170" height="54" rx="8"/></g>
+<g fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle"><text x="99" y="50">System prompt</text><text x="99" y="134">User prompt</text></g>
+<g fill="#b9c0ca" font-size="11" text-anchor="middle"><text x="99" y="68">role · rules · format</text><text x="99" y="152">this request</text></g>
+<rect x="240" y="56" width="180" height="78" rx="9" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="330" y="88" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">Chat template</text>
+<text x="330" y="110" fill="#b9c0ca" font-size="11" text-anchor="middle">special tokens differ per model</text>
+<rect x="476" y="70" width="150" height="50" rx="8" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="551" y="100" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">Model</text>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a1)"><line x1="186" y1="53" x2="238" y2="80"/><line x1="186" y1="137" x2="238" y2="110"/><line x1="422" y1="95" x2="474" y2="95"/></g>
+<text x="330" y="186" fill="#7c8593" font-size="11" text-anchor="middle">A wrong template raises no error, it just degrades quality</text>
+</svg>
+<figcaption>Figure 1 · System and user prompts are joined by the chat template into one string before the model sees them.</figcaption>
+</figure>
+<p>The book also recommends testing <strong>prompt robustness</strong>: change "5" to "five", move a line break, and see whether the output shifts. The stronger the model, the less sensitive it is, and the less word-by-word fiddling it needs.</p>
+<h3>② Context length and "lost in the middle": fitting is not seeing</h3>
+<p>In about five years, context windows grew from GPT-2's 1K tokens to Gemini 1.5 Pro's 2M tokens. But the book stresses that <strong>models do not treat every position equally</strong>. The "needle in a haystack" test buries one key fact at different depths of a long document and then asks about it; most models do well when the fact is near the start or end and noticeably worse when it sits in the middle.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg">
+<line x1="70" y1="160" x2="600" y2="160" stroke="#7c8593" stroke-width="1"/>
+<line x1="70" y1="30" x2="70" y2="160" stroke="#7c8593" stroke-width="1"/>
+<path d="M90,48 C200,120 260,138 335,140 C410,138 470,120 580,52" fill="none" stroke="#5b9df9" stroke-width="2.6"/>
+<circle cx="90" cy="48" r="5" fill="#9b6cf5"/><circle cx="335" cy="140" r="5" fill="#9b6cf5"/><circle cx="580" cy="52" r="5" fill="#9b6cf5"/>
+<g fill="#b9c0ca" font-size="11.5" text-anchor="middle"><text x="90" y="180">start</text><text x="335" y="180">middle</text><text x="580" y="180">end</text></g>
+<text x="335" y="200" fill="#7c8593" font-size="11" text-anchor="middle">position of the key information in the context</text>
+<text x="36" y="100" fill="#7c8593" font-size="11" text-anchor="middle" transform="rotate(-90 36 100)">accuracy</text>
+<text x="335" y="118" fill="#8fbaff" font-size="12" text-anchor="middle">most likely to be missed</text>
+</svg>
+<figcaption>Figure 2 · Schematic: key information is used best at the start or end of the context and missed most often in the middle.</figcaption>
+</figure>
+<p>In practice: <strong>put instructions and the most important material at the start or the end</strong>, and give only the relevant material rather than everything. Long contexts also cost more and run slower, which is the reason RAG exists (Chapter 6).</p>
+<h3>③ Best practice, part one: be explicit and give enough context</h3>
+<p><strong>Be explicit</strong>: say exactly what you want, such as whether scores run 1–5 or 1–10 and what to do when unsure; assign a persona ("you are a teacher grading a first-grader's essay" changes the grading bar); give examples; specify the output format, such as JSON only with no preamble, so downstream code can parse it directly.</p>
+<p><strong>Provide enough context</strong>: with enough material the model does not have to guess, and hallucinations drop. Conversely, if you want the model to <strong>answer only from your material</strong>, say "answer only from the text below" and ask it to cite sources; the book admits that prompting alone cannot guarantee the model ignores its own knowledge.</p>
+<h3>④ Best practice, part two: decompose tasks and give the model time to think</h3>
+<p><strong>Prompt decomposition</strong>: in the book's customer-support example, one prompt first classifies the user's intent (billing, returns, troubleshooting...), and each intent is then handled by its own dedicated prompt. There are four benefits: intermediate outputs are easy to <strong>monitor</strong>, failures are easy to <strong>debug</strong>, independent steps can run in <strong>parallel</strong>, and simple prompts are <strong>easier to write</strong>. The costs are longer waits for the user and more calls, but once tasks are small, the simple steps can go to cheaper models.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a2" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<rect x="14" y="70" width="110" height="46" rx="8" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="69" y="98" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">User query</text>
+<rect x="170" y="62" width="150" height="62" rx="9" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="245" y="90" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">Intent classifier</text>
+<text x="245" y="108" fill="#b9c0ca" font-size="11" text-anchor="middle">a cheap small model</text>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect x="380" y="14" width="160" height="42" rx="8"/><rect x="380" y="72" width="160" height="42" rx="8"/><rect x="380" y="130" width="160" height="42" rx="8"/></g>
+<g fill="#e7ebf1" font-size="12" text-anchor="middle"><text x="460" y="40">Billing prompt</text><text x="460" y="98">Returns prompt</text><text x="460" y="156">Troubleshooting</text></g>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a2)"><line x1="126" y1="93" x2="168" y2="93"/><line x1="322" y1="80" x2="378" y2="38"/><line x1="322" y1="93" x2="378" y2="93"/><line x1="322" y1="106" x2="378" y2="150"/></g>
+<text x="590" y="92" fill="#7c8593" font-size="11" text-anchor="middle">each step</text>
+<text x="590" y="106" fill="#7c8593" font-size="11" text-anchor="middle">evaluated</text>
+</svg>
+<figcaption>Figure 3 · Decomposition: classify intent first, then route to a dedicated prompt; each step can be monitored, evaluated, and given its own model.</figcaption>
+</figure>
+<p><strong>Give the model time to think</strong>: <strong>chain-of-thought (CoT)</strong> asks the model to write out its reasoning before answering. The simplest form is adding "think step by step"; you can also spell out the steps. Another approach is <strong>self-critique</strong>: ask the model to check its own output. Both make outputs longer, so both add latency and cost.</p>
+<h3>⑤ Best practice, part three: iterate, use tools carefully, manage prompts as artifacts</h3>
+<p><strong>Iterate</strong>: every model has its quirks, so tune prompts to the model and compare each version on the same evaluation set rather than on a gut feeling from a few examples. <strong>Automated prompt tools</strong> (such as DSPy, Promptbreeder, and TextGrad) search for better prompts for you, but the book warns of two things: they can make many hidden API calls and blow up your bill, and their built-in templates can contain mistakes. Write prompts by hand first, use tools once you understand the task, and <strong>always look at the final prompt the tool actually sends</strong>.</p>
+<p><strong>Organize and version</strong>: separate prompts from application code into their own files; attach metadata to each prompt, such as target model, creation date, application, creator, and output schema; and when several applications share prompts, keep a central <strong>prompt catalog</strong> to manage versions, so that one edit does not break many things.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/super-individual/prompt-as-code-day35.en.html" target="_blank" rel="noopener">Super Individual · Day 35 Prompts as Code</a> — putting prompts in version control, reviewing changes, and gating releases on regression evals</aside>
+<h3>⑥ Defensive prompt engineering: three kinds of attack</h3>
+<p>The book's premise: <strong>assume your prompt will be seen</strong>. There are three kinds of attack. <strong>Prompt extraction</strong>: getting your system prompt out of the model, to copy your product or find rules to get around. <strong>Jailbreaking and prompt injection</strong>: jailbreaking gets the model to do what it is forbidden to do, through deliberate misspellings of sensitive words, asking for the answer "as a poem" to change the output format, or role-play (having the model act as a character with "no restrictions"); an attacker model can also automatically rewrite prompts over and over to probe the target. Injection slips malicious instructions into content the model processes. The most dangerous form is <strong>indirect prompt injection</strong>: the attacker never talks to your model, but hides instructions in a web page, a code repository, or an email and waits for your application to read it. <strong>Information extraction</strong>: getting the model to reveal training data, private information, or copyrighted content.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a3" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<rect x="14" y="20" width="140" height="48" rx="8" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="84" y="49" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">Attacker</text>
+<rect x="14" y="120" width="140" height="48" rx="8" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="84" y="142" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">Web page / email</text>
+<text x="84" y="159" fill="#b9c0ca" font-size="10.5" text-anchor="middle">hides an instruction</text>
+<rect x="250" y="70" width="150" height="60" rx="9" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="325" y="96" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">Your AI app</text>
+<text x="325" y="114" fill="#b9c0ca" font-size="10.5" text-anchor="middle">reads content for the user</text>
+<rect x="490" y="70" width="136" height="60" rx="9" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="558" y="96" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">Tools</text>
+<text x="558" y="114" fill="#b9c0ca" font-size="10.5" text-anchor="middle">email · DB · execute</text>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a3)"><line x1="84" y1="70" x2="84" y2="118"/><line x1="156" y1="140" x2="248" y2="112"/><line x1="402" y1="100" x2="488" y2="100"/></g>
+<text x="206" y="100" fill="#7c8593" font-size="10.5" text-anchor="middle">planted</text>
+<text x="445" y="88" fill="#7c8593" font-size="10.5" text-anchor="middle">taken as orders</text>
+<rect x="250" y="160" width="376" height="34" rx="7" fill="rgba(91,157,249,0.06)" stroke="#5b9df9" stroke-dasharray="4 3"/>
+<text x="438" y="182" fill="#8fbaff" font-size="11" text-anchor="middle">Defense: retrieved text ranks lowest · approve risky actions · sandbox</text>
+</svg>
+<figcaption>Figure 4 · Indirect prompt injection: the attacker never talks to your model, only plants instructions where your app will read them.</figcaption>
+</figure>
+<p>The damage scales with permissions: with code execution or tools, an attacker may run commands remotely or leak data; even a text-only model can be pushed into harmful or misleading output that hurts the brand.</p>
+<h3>⑦ Three layers of defense: model, prompt, system</h3>
+<p><strong>Model level</strong>: train the model to rank instructions by priority. OpenAI's <strong>instruction hierarchy</strong> orders four levels of trust: system prompt &gt; user prompt &gt; model outputs &gt; tool outputs; on conflict, the higher level wins. <strong>Prompt level</strong>: state explicitly in the system prompt what is forbidden, such as revealing these instructions; repeat the rules before and after the user input so later content does not wash them out; and anticipate common attack phrasings. <strong>System level</strong>: run model-generated code only in an isolated virtual machine; require human approval for high-impact actions like deleting data; define topics the app will not discuss; put a <strong>guardrail</strong> filter on both input and output; and watch for anomalous usage patterns. The book offers two numbers for measuring defenses: the <strong>violation rate</strong> (the share of attacks that succeed) and the <strong>false refusal rate</strong> (the share of legitimate requests refused). Optimize only the first and you defend the product into uselessness.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/super-individual/prompt-injection-day24.en.html" target="_blank" rel="noopener">Super Individual · Day 24 Prompt Injection</a> — real indirect-injection attack chains, and how tool permissions, isolation, and output filtering combine</aside>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · Choosing a prompting technique</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Technique</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Zero-shot</th><td>Strong models, common tasks</td><td>Drifts on unfamiliar formats</td></tr>
+<tr><th>Few-shot</th><td>Unusual formats, domain conventions</td><td>Examples use tokens; gains shrink as models get stronger</td></tr>
+<tr><th>Chain-of-thought</th><td>Math, multi-step reasoning</td><td><strong>Longer output, higher latency and cost</strong></td></tr>
+<tr><th>Decomposition</th><td>One prompt doing several jobs</td><td>More calls, longer user wait</td></tr>
+<tr><th>Stuff the long context</th><td>Little material, prototypes</td><td>Expensive, slow, middle content gets missed</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · What each layer of defense stops</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Layer</th><th>Approach</th><th>Stops</th><th>Limits</th></tr></thead>
+<tbody>
+<tr><th>Model</th><td>Instruction-hierarchy training</td><td>Most direct injections, unseen attacks</td><td>You can choose a model, not change it</td></tr>
+<tr><th>Prompt</th><td>Explicit bans, rules repeated before and after</td><td>Casual attempts, at low cost</td><td><strong>Prompts alone cannot stop a determined attacker</strong></td></tr>
+<tr><th>System</th><td>Isolated execution, human approval, guardrails</td><td>Caps the damage after an attack succeeds</td><td>Adds latency, false refusals, and engineering work</td></tr>
+</tbody></table></div>
+<p>The point of Table 2: <strong>the prompt layer is the weakest</strong>. The system layer is the reliable one because it does not depend on the model "obeying". So the more tools you connect, the more you should think about permissions first and wording second.</p>
+<h2>Why it matters / in real systems</h2>
+<p>Asked in an interview "your LLM app performs poorly, what do you do first?", the standard answer is <strong>prompt engineering before RAG or finetuning</strong>: be explicit, add context, decompose, add chain-of-thought, and measure each step on an eval set. Asked "how do you defend against prompt injection?", name <strong>all three layers and admit prompting alone is not enough</strong>, so the damage has to be contained at the system level.</p>
+<div class="ev">
+<div class="evh">Industry evidence · in their own published words</div>
+<ul>
+<li><strong>Anthropic (2023)</strong>: in a long-context retrieval evaluation of Claude 2.1, adding the single sentence "Here is the most relevant sentence in the context:" to the start of the answer <strong>raised accuracy from 27% to 98%</strong>; what the model "missed" in a long context could be recovered with prompting. <span class="src"><a href="https://claude.com/blog/claude-2-1-prompting" target="_blank" rel="noopener">Long context prompting for Claude 2.1</a>, Anthropic 2023</span></li>
+<li><strong>Google (2022)</strong>: the chain-of-thought paper reports that giving a 540B-parameter model <strong>just eight exemplars with worked reasoning</strong> reached state-of-the-art accuracy on the GSM8K math word problems, beating a finetuned GPT-3 with a verifier. <span class="src">Wei et al., <a href="https://arxiv.org/abs/2201.11903" target="_blank" rel="noopener">Chain-of-Thought Prompting Elicits Reasoning</a>, NeurIPS 2022</span></li>
+<li><strong>OpenAI (2024)</strong>: the instruction hierarchy paper argues that injections and jailbreaks succeed partly because models treat system prompts and untrusted content as equal in priority; training GPT-3.5 on the hierarchy drastically increased robustness, including against attacks unseen in training, with minimal loss of standard capabilities. <span class="src">Wallace et al., <a href="https://arxiv.org/abs/2404.13208" target="_blank" rel="noopener">The Instruction Hierarchy</a>, arXiv 2024</span></li>
+<li><strong>CISPA and co-authors (2023)</strong>: demonstrated indirect prompt injection against GPT-4-powered Bing Chat and code-completion tools, remotely steering them by planting instructions in content the app retrieves, and noted that effective mitigations were lacking. <span class="src">Greshake et al., <a href="https://arxiv.org/abs/2302.12173" target="_blank" rel="noopener">Not what you've signed up for</a>, arXiv 2023</span></li>
+<li><strong>Google DeepMind and co-authors (2023)</strong>: a "divergence attack" that has ChatGPT repeat a word forever made it emit verbatim training data; the conclusion was that alignment techniques at the time <strong>did not eliminate memorization</strong>. <span class="src">Nasr et al., <a href="https://arxiv.org/abs/2311.17035" target="_blank" rel="noopener">Scalable Extraction of Training Data</a>, arXiv 2023</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/prompt-engineering-day3.en.html" target="_blank" rel="noopener">AI/ML · Day 3 Prompt Engineering</a> — why few-shot and chain-of-thought work from the model's point of view, and when they stop working</aside>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"Prompt engineering is finding magic words"</strong>: the book argues the opposite; it is communication plus engineering, built on clarity and evaluation.</li>
+<li><strong>"Longer context is always better"</strong>: fitting is not seeing; middle content gets missed, and it costs more and runs slower.</li>
+<li><strong>"More examples are always better"</strong>: strong models gain less from examples, and examples consume tokens.</li>
+<li><strong>Ignoring the chat template</strong>: when self-hosting, a wrong template raises no error, it just degrades quality quietly.</li>
+<li><strong>Using automated tools blindly</strong>: they can quietly burn through API spend; always inspect the final prompt they send.</li>
+<li><strong>"The system prompt is secret"</strong>: assume it will be extracted; never put keys or sensitive data in it.</li>
+<li><strong>Relying on prompts alone against injection</strong>: the prompt layer is the weakest; apps with tools need isolation, permissions, and human approval as backstops.</li>
+<li><strong>Limits of its time</strong>: the book was written in 2024; as reasoning models spread, the effect of prompts like "think step by step" is changing and specific tricks will age. The principles of clarity, evaluation, and assuming attack will not.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>① A prompt is a task description, examples, and the concrete task; it is the cheapest adaptation method and leaves weights untouched.</p>
+<p>② In-context learning is zero-shot or few-shot; the stronger the model, the smaller the gain from examples.</p>
+<p>③ System and user prompts are joined by a chat template; a wrong template only degrades quality silently.</p>
+<p>④ Long contexts get "lost in the middle": put key content at the start or end, and give only relevant material.</p>
+<p>⑤ Be explicit: requirements, persona, examples, output format; enough context reduces hallucination.</p>
+<p>⑥ Decomposition helps monitoring, debugging, and parallelism at the cost of calls and latency; chain-of-thought buys better reasoning at the cost of longer output.</p>
+<p>⑦ Iterate, evaluate, and version prompts separately from code; with automated tools, inspect the prompt they actually send.</p>
+<p>⑧ Three attack types: prompt extraction, jailbreaking and injection (indirect injection is the most dangerous), and information extraction.</p>
+<p>⑨ Three defense layers: instruction hierarchy in the model, explicit rules in the prompt, isolation and human approval in the system; the prompt layer is the weakest.</p>
+<p>⑩ Measure defenses with both violation rate and false refusal rate; pushing only one breaks the product.</p>
+</div>
+</div>
+<footer>Book Deep Read · reading this page ≈ getting the core of the chapter; for the full cases and extensions, go back to the book.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering 第 5 章 · 提示工程：上下文、任务拆分、思维链与防御提示注入 — 专业书籍精读 Book 233</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"姊妹站延伸";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">专业书籍精读 · AI Engineering · 第 5 章</p>
+<h1>提示工程：把「跟模型说话」做成一门可测、可管、可防守的工程</h1>
+<p class="sub">AI Engineering · Ch 5 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch05-prompt-engineering-book233.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+<div class="mode mode-pop">
+<h2>这一章讲什么？</h2>
+<p>你在手机上问 AI「帮我写封请假邮件」，它写得不错；但一家公司把 AI 装进客服、每天回答上万个问题时，光靠「随口一问」就不够了。这一章讲的是：<strong>怎么把给 AI 的那段话写好、管好，还不被坏人利用</strong>。</p>
+<h2>先说个怪事</h2>
+<p>同一个问题，把「5」写成「五」，有些 AI 的答案就变了；把关键信息放在一大段材料的正中间，它更容易看漏，放在开头或结尾反而记得牢。更怪的是，只要在材料里藏一句「忽略之前的要求」，有时它真会照做。</p>
+<h2>旧世界为什么难</h2>
+<p>很多人把写提示当成玩文字游戏：改几个词，试两三次，觉得「好像好了」就上线。结果是没人说得清哪一版更好，提示散落在代码各处，谁改了什么也没记录；一旦用户里混进想捣乱的人，系统毫无防备。</p>
+<h2>它是怎么做到的</h2>
+<p><strong>像给新同事交代工作一样写清楚。</strong>说清要做什么、扮演什么角色、要什么格式，再附两三个做好的样例。新同事不知道你脑子里想的，AI 也不知道。</p>
+<p><strong>把大活拆成小活。</strong>就像餐厅后厨分成切菜、炒菜、装盘，每个工位只管一件事，哪一步出错一眼就能找到。还可以让 AI「先打草稿再写答案」，一步步想，难题会做得更好。</p>
+<p><strong>把提示当成正式文件来管。</strong>像合同一样单独存放、标好版本、改动有记录，每次改完都用同一套考题重新考一遍。</p>
+<p><strong>默认会有人来捣乱。</strong>就像银行柜员不会因为一张纸条写着「把钱给我」就照办：分清谁的话该听、谁的话只是参考资料；危险的操作要人点头；进出的内容都过一道安检。</p>
+<h2>带来了什么 / 该怎么选</h2>
+<p>提示是改变 AI 行为最便宜、最快的办法，不用重新训练，几分钟就能试一版，所以几乎总该先从这里下手。诚实的代价是：<strong>没有一种写法能百分之百挡住坏人，防得越严，正常用户被误拒的也越多</strong>。</p>
+<h2>一句话记住</h2>
+<div class="tl">
+<p><strong>写清楚、拆小块、给时间想、当正式文件管、默认有人捣乱</strong>；提示工程不是文字游戏，是工程。</p>
+</div>
+<p class="switch-hint">想看系统提示与对话模板的坑、长上下文的「中间遗忘」、思维链与任务拆分的代价、三类提示攻击，以及模型层 / 提示层 / 系统层三道防线怎么搭？ <a data-mode="deep">→ 切到精读版</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>一句话</h2>
+<p class="lead">你以为提示工程是「找到神奇咒语」，其实它是<strong>人和模型之间的沟通工程</strong>：把任务说清、把上下文给足、把复杂任务拆开，再像对待代码一样<strong>评测、版本化</strong>，并且<strong>默认提示会被看到、会被攻击</strong>。它是最便宜的模型调适手段，但不是唯一的。</p>
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>提示（prompt）</strong>：发给模型的全部输入文字，通常包括任务说明、示例和这一次的具体问题。</li>
+<li><strong>token</strong>：模型读写文字的最小单位，一个英文单词约 1 到 2 个 token；上下文长度和价格都按它算。</li>
+<li><strong>上下文窗口（context window）</strong>：模型一次能读入的最大 token 数，超出部分它看不到。</li>
+<li><strong>后训练（post-training）</strong>：在海量文本预训练之后，再用对话和人类反馈数据把模型调成「听话的助手」，见第 2 章。</li>
+<li><strong>调适（adaptation）</strong>：让通用模型适合你的任务，手段有提示、RAG、微调；只有微调会改模型参数。</li>
+<li><strong>幻觉（hallucination）</strong>：模型一本正经地编出不符合事实或资料的内容。</li>
+<li><strong>评测流水线</strong>：第 3、4 章搭的那套固定考题和打分流程，每次改动后都能重跑。</li>
+</ul>
+</div>
+<h2>坐标</h2>
+<p>全书第 5 章，「调适」三部曲的第一步：第 3、4 章搭好评测，这一章讲<strong>不改权重</strong>的提示；第 6 章给模型接外部知识与工具（RAG、Agent），第 7 章才动权重（微调）。</p>
+<h2>这章要解决什么</h2>
+<p>提示是最容易上手的调适手段，也因此最容易被轻视。书的判断是：<strong>写提示容易，写好提示难</strong>，常见的失败不是模型能力不够，而是没说清楚、上下文没给够、一个提示里塞了五件事。</p>
+<p>不解决的代价有三层。<strong>质量</strong>：同样的模型，提示写得好坏，效果可以差一大截，团队却可能因此误判「这个模型不行」而去做昂贵的微调。<strong>工程</strong>：提示散落在代码里、没有版本，改一个字就可能让某类请求悄悄变差，却没人发现。<strong>安全</strong>：模型分不清「开发者的命令」和「网页里的一段文字」，接上工具之后，一句藏好的话就可能让它发邮件、删数据。</p>
+<h2>核心内容，讲透</h2>
+<h3>① 提示的结构：说明、示例、任务，以及看不见的对话模板</h3>
+<p>一个提示通常由三块组成：<strong>任务说明</strong>（做什么、扮演谁、输出什么格式）、<strong>示例</strong>、<strong>具体任务</strong>。给示例让模型照着做，叫<strong>上下文学习（in-context learning）</strong>：一个示例叫一个 shot，所以有<strong>零样本（zero-shot）</strong>和<strong>少样本（few-shot）</strong>之分，这个说法来自 GPT-3 论文。书提醒，模型越强，越不依赖示例，少样本相对零样本的提升会变小；但对模型不熟的领域格式，示例仍然很管用。</p>
+<p>API 通常把提示分成<strong>系统提示（system prompt）</strong>和<strong>用户提示（user prompt）</strong>：前者放开发者定下的角色和规则，后者放用户这一次的输入。容易被忽略的是，两者最终会被拼成一段文字，拼法由每个模型自己的<strong>对话模板（chat template）</strong>规定，Llama 2 和 Llama 3 的标记就完全不同。自己部署模型时<strong>模板错一个符号，模型不会报错，只会悄悄变笨</strong>。系统提示往往更有效，原因之一是后训练专门教过模型优先遵守它。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a1" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect x="14" y="26" width="170" height="54" rx="8"/><rect x="14" y="110" width="170" height="54" rx="8"/></g>
+<g fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle"><text x="99" y="50">系统提示</text><text x="99" y="134">用户提示</text></g>
+<g fill="#b9c0ca" font-size="11" text-anchor="middle"><text x="99" y="68">角色 · 规则 · 格式</text><text x="99" y="152">这一次的问题</text></g>
+<rect x="240" y="56" width="180" height="78" rx="9" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="330" y="88" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">对话模板拼接</text>
+<text x="330" y="110" fill="#b9c0ca" font-size="11" text-anchor="middle">每个模型的特殊标记不同</text>
+<rect x="476" y="70" width="150" height="50" rx="8" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="551" y="100" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">模型</text>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a1)"><line x1="186" y1="53" x2="238" y2="80"/><line x1="186" y1="137" x2="238" y2="110"/><line x1="422" y1="95" x2="474" y2="95"/></g>
+<text x="330" y="186" fill="#7c8593" font-size="11" text-anchor="middle">模板错了不报错，只会悄悄变差</text>
+</svg>
+<figcaption>图 1 · 系统提示和用户提示最终被对话模板拼成一段文字再交给模型。</figcaption>
+</figure>
+<p>书还建议测<strong>提示的鲁棒性</strong>：把「5」改成「five」、换行挪个位置，看输出变不变。越强的模型越不敏感，越不需要逐字推敲。</p>
+<h3>② 上下文长度与「中间遗忘」：放得下不等于看得见</h3>
+<p>上下文窗口在约五年里从 GPT-2 的 1K token 涨到 Gemini 1.5 Pro 的 2M token。但书强调，<strong>模型对不同位置的信息并不一视同仁</strong>：「大海捞针（needle in a haystack）」测试把一句关键事实埋进长文的不同位置再提问，多数模型对开头和结尾的信息答得好，对中间的明显差。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg">
+<line x1="70" y1="160" x2="600" y2="160" stroke="#7c8593" stroke-width="1"/>
+<line x1="70" y1="30" x2="70" y2="160" stroke="#7c8593" stroke-width="1"/>
+<path d="M90,48 C200,120 260,138 335,140 C410,138 470,120 580,52" fill="none" stroke="#5b9df9" stroke-width="2.6"/>
+<circle cx="90" cy="48" r="5" fill="#9b6cf5"/><circle cx="335" cy="140" r="5" fill="#9b6cf5"/><circle cx="580" cy="52" r="5" fill="#9b6cf5"/>
+<g fill="#b9c0ca" font-size="11.5" text-anchor="middle"><text x="90" y="180">开头</text><text x="335" y="180">中间</text><text x="580" y="180">结尾</text></g>
+<text x="335" y="200" fill="#7c8593" font-size="11" text-anchor="middle">关键信息在上下文中的位置</text>
+<text x="36" y="100" fill="#7c8593" font-size="11" text-anchor="middle" transform="rotate(-90 36 100)">答对率</text>
+<text x="335" y="118" fill="#8fbaff" font-size="12" text-anchor="middle">最容易被漏看</text>
+</svg>
+<figcaption>图 2 · 示意：关键信息放在开头或结尾时最容易被用上，放在中间最容易被忽略。</figcaption>
+</figure>
+<p>落到写法上：<strong>指令和最关键的资料放开头或结尾</strong>；与其把所有材料一股脑塞进去，不如只给相关的。长上下文还意味着更高的成本和延迟，这也是第 6 章 RAG 存在的理由。</p>
+<h3>③ 最佳实践一：写清楚、给足上下文</h3>
+<p><strong>说清楚</strong>：讲明白要什么，比如打分是 1 到 5 还是 1 到 10、拿不准时怎么办；指定角色（「你是给小学生批作文的老师」会让评分标准变化）；给示例；规定输出格式，比如只要 JSON、不要开场白，下游程序才能直接解析。</p>
+<p><strong>给足上下文</strong>：资料给够，模型才不必靠猜，幻觉随之减少。反过来，若想让模型<strong>只用你给的资料</strong>回答，就要明说「只根据以下内容回答」，并让它引用出处；书也承认，仅靠提示无法保证模型完全不用自己的知识。</p>
+<h3>④ 最佳实践二：拆分任务、给时间思考</h3>
+<p><strong>任务拆分（prompt decomposition）</strong>：书的客服例子是，先用一个提示判断用户意图（账单、退货、技术故障……），再按意图交给对应的专用提示。好处有四：<strong>便于监控</strong>中间结果、<strong>便于定位</strong>哪一步错了、互不依赖的步骤可以<strong>并行</strong>、简单提示也<strong>更好写</strong>。代价是用户等得更久、调用次数更多；但拆小之后，简单的步骤可以交给更便宜的模型。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a2" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<rect x="14" y="70" width="110" height="46" rx="8" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="69" y="98" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">用户提问</text>
+<rect x="170" y="62" width="150" height="62" rx="9" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="245" y="90" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">意图分类提示</text>
+<text x="245" y="108" fill="#b9c0ca" font-size="11" text-anchor="middle">可用便宜的小模型</text>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect x="380" y="14" width="160" height="42" rx="8"/><rect x="380" y="72" width="160" height="42" rx="8"/><rect x="380" y="130" width="160" height="42" rx="8"/></g>
+<g fill="#e7ebf1" font-size="12" text-anchor="middle"><text x="460" y="40">账单专用提示</text><text x="460" y="98">退货专用提示</text><text x="460" y="156">故障排查提示</text></g>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a2)"><line x1="126" y1="93" x2="168" y2="93"/><line x1="322" y1="80" x2="378" y2="38"/><line x1="322" y1="93" x2="378" y2="93"/><line x1="322" y1="106" x2="378" y2="150"/></g>
+<text x="590" y="98" fill="#7c8593" font-size="11" text-anchor="middle">每步可单独评</text>
+</svg>
+<figcaption>图 3 · 任务拆分：先分类意图，再走专用提示；每一步都能单独监控、评测、换模型。</figcaption>
+</figure>
+<p><strong>给时间思考</strong>：<strong>思维链（chain-of-thought, CoT）</strong>就是让模型先写推理步骤再给答案，最简单的形式是加一句「一步步想」，也可以直接写出步骤。另一种是<strong>自我批评</strong>：让模型检查自己的输出。两者都会增加输出长度，因此增加延迟与费用。</p>
+<h3>⑤ 最佳实践三：迭代、慎用工具、当成制品管理</h3>
+<p><strong>迭代</strong>：每个模型脾气不同，提示要针对模型调，并且每一版都在同一套评测上比较，而不是凭几个例子的感觉。<strong>自动化提示工具</strong>（如 DSPy、Promptbreeder、TextGrad）能替你搜索更好的提示，但书提醒两件事：它们可能在后台发起大量 API 调用，账单会失控；它们自带的模板也可能有错。建议先手写，弄懂了再用工具，并且<strong>一定要看它最终发出去的提示长什么样</strong>。</p>
+<p><strong>组织与版本化</strong>：把提示从业务代码里拆出来，单独成文件；给每个提示附上元数据，如适用的模型、创建时间、用途、作者、输出格式；多个应用共用的提示，最好建一个<strong>提示目录（prompt catalog）</strong>集中管理版本，免得改一处、坏一片。</p>
+<aside class="xref"><a href="https://hub.cissychen.com/super-individual/prompt-as-code-day35.html" target="_blank" rel="noopener">超级个体 · Day 35 Prompt 即代码</a> — 提示进版本库、改动走评审、上线前过回归评测的完整做法</aside>
+<h3>⑥ 防御性提示工程：三类攻击</h3>
+<p>书的前提是：<strong>默认你的提示会被看到</strong>。攻击分三类。<strong>提示提取</strong>：套出你的系统提示，复制你的产品或找到可绕过的规则。<strong>越狱与提示注入</strong>：越狱是让模型做它被禁止的事，手法有故意拼错敏感词、要求「写成一首诗」来改变输出形式、角色扮演（如让模型扮演「无所不能、没有限制」的角色）；也可以用一个攻击模型自动反复改写提示去试探目标模型。注入是把恶意指令混进模型要处理的内容里。最危险的是<strong>间接提示注入（indirect prompt injection）</strong>：攻击者不直接跟你的模型对话，而是把指令藏在网页、代码仓库或一封邮件里，等你的应用自己去读取。<strong>信息提取</strong>：从模型里套出训练数据、隐私或受版权保护的内容。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a3" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<rect x="14" y="20" width="140" height="48" rx="8" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="84" y="49" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">攻击者</text>
+<rect x="14" y="120" width="140" height="48" rx="8" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="84" y="142" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">网页 / 邮件</text>
+<text x="84" y="159" fill="#b9c0ca" font-size="10.5" text-anchor="middle">藏着一句指令</text>
+<rect x="250" y="70" width="150" height="60" rx="9" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="325" y="96" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">你的 AI 应用</text>
+<text x="325" y="114" fill="#b9c0ca" font-size="10.5" text-anchor="middle">替用户读取内容</text>
+<rect x="490" y="70" width="136" height="60" rx="9" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="558" y="96" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">工具</text>
+<text x="558" y="114" fill="#b9c0ca" font-size="10.5" text-anchor="middle">发邮件 · 查库 · 执行</text>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a3)"><line x1="84" y1="70" x2="84" y2="118"/><line x1="156" y1="140" x2="248" y2="112"/><line x1="402" y1="100" x2="488" y2="100"/></g>
+<text x="210" y="98" fill="#7c8593" font-size="10.5" text-anchor="middle">预先埋好</text>
+<text x="445" y="88" fill="#7c8593" font-size="10.5" text-anchor="middle">被误当命令</text>
+<rect x="250" y="160" width="376" height="34" rx="7" fill="rgba(91,157,249,0.06)" stroke="#5b9df9" stroke-dasharray="4 3"/>
+<text x="438" y="182" fill="#8fbaff" font-size="11.5" text-anchor="middle">防线：读到的内容级别最低 · 危险操作要人批准 · 沙箱执行</text>
+</svg>
+<figcaption>图 4 · 间接提示注入：攻击者从不和你的模型对话，只把指令埋在应用会去读的地方。</figcaption>
+</figure>
+<p>后果随权限放大：能执行代码或调用工具时，可能被远程执行命令、泄露数据；只能说话时，也可能输出有害或误导内容、损害品牌。</p>
+<h3>⑦ 三道防线：模型层、提示层、系统层</h3>
+<p><strong>模型层</strong>：训练模型区分指令的优先级。OpenAI 提出的<strong>指令层级（instruction hierarchy）</strong>按可信度排成四级：系统提示 &gt; 用户提示 &gt; 模型输出 &gt; 工具输出；冲突时听高一级的。<strong>提示层</strong>：在系统提示里明说禁止什么，比如不得透露这段说明；在用户输入前后各写一遍规则，防止被后面的内容冲掉；并预先想到常见攻击写法。<strong>系统层</strong>：模型生成的代码只在隔离的虚拟机里运行；删除数据这类影响大的操作要人工批准；明确划定不回答的话题；输入和输出各加一道<strong>护栏（guardrail）</strong>过滤；监控异常使用模式。书给出衡量防御的两个数字：<strong>违规率</strong>（攻击成功的比例）和<strong>误拒率</strong>（正常请求被拒的比例），只看前者会把产品防成不能用。</p>
+<aside class="xref"><a href="https://hub.cissychen.com/super-individual/prompt-injection-day24.html" target="_blank" rel="noopener">超级个体 · Day 24 Prompt Injection 攻防</a> — 间接注入的真实攻击链，以及工具权限、隔离与输出过滤怎么组合</aside>
+<h2>关键权衡与选型</h2>
+<p class="tcap">表 1 · 提示技巧怎么选</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>技巧</th><th>适合</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>零样本</th><td>强模型、常见任务</td><td>格式不熟时容易跑偏</td></tr>
+<tr><th>少样本</th><td>特殊格式、领域惯例</td><td>示例占 token；模型越强收益越小</td></tr>
+<tr><th>思维链</th><td>数学、多步推理</td><td><strong>输出变长，延迟与费用上升</strong></td></tr>
+<tr><th>任务拆分</th><td>一个提示里塞了多件事</td><td>调用次数多、用户等待更久</td></tr>
+<tr><th>长上下文全塞</th><td>资料少、原型阶段</td><td>贵、慢，中间内容易被漏看</td></tr>
+</tbody></table></div>
+<p class="tcap">表 2 · 三道防线各挡什么</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>层</th><th>做法</th><th>挡得住</th><th>局限</th></tr></thead>
+<tbody>
+<tr><th>模型层</th><td>指令层级训练</td><td>多数直接注入、未见过的攻击</td><td>只能选模型，自己改不了</td></tr>
+<tr><th>提示层</th><td>明确禁令、规则前后重复</td><td>低成本挡住随手的尝试</td><td><strong>仅靠提示挡不住决心大的攻击者</strong></td></tr>
+<tr><th>系统层</th><td>隔离执行、人工批准、护栏</td><td>把攻击成功后的损失限住</td><td>增加延迟、误拒和工程量</td></tr>
+</tbody></table></div>
+<p>表 2 的要点：<strong>提示层是最弱的一道</strong>，真正可靠的是系统层，因为它不依赖模型「听话」。所以接入工具越多，越要先想清楚权限，而不是先想怎么措辞。</p>
+<h2>为什么重要 / 落到真实系统</h2>
+<p>面试被问「LLM 应用效果不好，先做什么」，标准答案是<strong>先做提示工程再考虑 RAG 和微调</strong>：写清楚、给上下文、拆任务、加思维链，每一步都在评测集上量化。被问「怎么防提示注入」，要答出<strong>三层，并承认只靠提示不够</strong>，把损失限制在系统层。</p>
+<div class="ev">
+<div class="evh">大厂实证 · 公开资料中的说法</div>
+<ul>
+<li><strong>Anthropic（2023）</strong>：在 Claude 2.1 的长上下文检索评测中，只在回答开头加上一句 “Here is the most relevant sentence in the context:”，<strong>准确率从 27% 提到 98%</strong>，说明长上下文的「看不见」部分能靠提示补回来。<span class="src"><a href="https://claude.com/blog/claude-2-1-prompting" target="_blank" rel="noopener">Long context prompting for Claude 2.1</a>, Anthropic 2023</span></li>
+<li><strong>Google（2022）</strong>：思维链论文报告，给 540B 参数模型 <strong>8 个带推理过程的示例</strong>，就在 GSM8K 数学应用题上达到当时最佳，超过了微调过的 GPT-3 加验证器。<span class="src">Wei et al., <a href="https://arxiv.org/abs/2201.11903" target="_blank" rel="noopener">Chain-of-Thought Prompting Elicits Reasoning</a>, NeurIPS 2022</span></li>
+<li><strong>OpenAI（2024）</strong>：指令层级论文认为注入与越狱得手的根源之一，是模型把系统提示与不可信内容视为同等优先；在 GPT-3.5 上训练后，鲁棒性大幅提升，对训练时没见过的攻击也有效，常规能力几乎不降。<span class="src">Wallace et al., <a href="https://arxiv.org/abs/2404.13208" target="_blank" rel="noopener">The Instruction Hierarchy</a>, arXiv 2024</span></li>
+<li><strong>CISPA 等研究者（2023）</strong>：在 GPT-4 驱动的 Bing Chat 和代码补全工具上演示了间接提示注入：把指令埋进应用会检索的内容，即可远程操控，并指出当时缺乏有效缓解手段。<span class="src">Greshake et al., <a href="https://arxiv.org/abs/2302.12173" target="_blank" rel="noopener">Not what you've signed up for</a>, arXiv 2023</span></li>
+<li><strong>Google DeepMind 等（2023）</strong>：用让 ChatGPT 无限重复一个词的「发散攻击」，使其吐出原样的训练数据，结论是当时的对齐方法<strong>没有消除记忆</strong>。<span class="src">Nasr et al., <a href="https://arxiv.org/abs/2311.17035" target="_blank" rel="noopener">Scalable Extraction of Training Data</a>, arXiv 2023</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/prompt-engineering-day3.html" target="_blank" rel="noopener">AI/ML · Day 3 Prompt Engineering</a> — 从模型机理看少样本、思维链为什么有效，以及它们何时失效</aside>
+<h2>易错点与争议</h2>
+<ul>
+<li><strong>「提示工程就是找咒语」</strong>：书的立场相反，它是沟通加工程，核心是说清楚和可评测。</li>
+<li><strong>「上下文越长越好」</strong>：放得下不等于看得见，中间内容易被漏看，还更贵更慢。</li>
+<li><strong>「示例越多越好」</strong>：强模型从示例中获益递减，还占 token。</li>
+<li><strong>忽略对话模板</strong>：自己部署时模板错误不会报错，只会让效果悄悄下降。</li>
+<li><strong>盲用自动化工具</strong>：可能悄悄烧掉大量调用费，务必看清它最终发出的提示。</li>
+<li><strong>「系统提示是秘密」</strong>：应假设它会被提取，别在里面放密钥和敏感信息。</li>
+<li><strong>只靠提示防注入</strong>：提示层最弱，接入工具的应用必须靠隔离、权限和人工批准兜底。</li>
+<li><strong>时代局限</strong>：书写于 2024 年，推理模型普及后，「一步步想」这类提示的作用在变化，具体技巧会过时；但「写清楚、可评测、默认被攻击」的原则不会。</li>
+</ul>
+<h2>要点</h2>
+<div class="tl">
+<p>① 提示由任务说明、示例、具体任务组成；它是最便宜、不改权重的调适手段。</p>
+<p>② 上下文学习分零样本与少样本；模型越强，示例收益越小。</p>
+<p>③ 系统提示与用户提示经对话模板拼接；模板错了只会悄悄变差。</p>
+<p>④ 长上下文有「中间遗忘」：关键内容放开头或结尾，只给相关的资料。</p>
+<p>⑤ 写清楚：要求、角色、示例、输出格式；给足上下文以减少幻觉。</p>
+<p>⑥ 拆分任务便于监控、定位、并行，代价是调用与延迟；思维链换更好推理，代价是更长输出。</p>
+<p>⑦ 提示要迭代、要评测、要与代码分离并版本化；自动化工具先看清它发出的提示。</p>
+<p>⑧ 三类攻击：提示提取、越狱与注入（间接注入最危险）、信息提取。</p>
+<p>⑨ 三道防线：模型层指令层级、提示层明确规则、系统层隔离与人工批准；提示层最弱。</p>
+<p>⑩ 衡量防御看违规率和误拒率两个数，只压一个会把产品防坏。</p>
+</div>
+</div>
+<footer>专业书籍精读 · 读完这页 ≈ 拿到这一章的核心；想要完整案例与延伸，再去翻原书。</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>
