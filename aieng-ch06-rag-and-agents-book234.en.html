@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering Chapter 6 · RAG and Agents: retrieval, hybrid search, planning, and multi-step failure — Book Deep Read 234</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · AI Engineering · Chapter 6</p>
+<h1>RAG and Agents: give the model a library, then give it hands</h1>
+<p class="sub">AI Engineering · Ch 6 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch06-rag-and-agents-book234.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Simple</button>
+<button data-mode="deep">Deep read</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>Ask a company's AI support bot "where is the order I placed last week?" and it has to look up your order before it can answer. Ask an AI assistant to "book me a flight to Chicago on Friday for under $300" and it has to search flights, compare prices and buy the ticket itself. This chapter is about those two things: <strong>letting AI look things up before it answers, and letting AI get things done on its own</strong>.</p>
+<h2>An analogy</h2>
+<p>An AI model is like a brilliant student with a great memory who stopped reading at a certain year. Ask about last year's news or your company's internal rules and they don't know, but they might make something up anyway. The first fix is an <strong>open-book exam</strong>: before the test, an assistant runs to the library, finds the few most relevant pages and staples them to the exam paper. The second fix is <strong>giving them hands</strong>: a phone, a calculator, a bank card, so they can look things up, do the math and act for themselves.</p>
+<h2>Why was the old way hard?</h2>
+<p>The obvious idea is to hand the model every document at once. But there is always more material than it can read in one go. The more you pile on, the slower and more expensive it gets, and, like a person skimming a long report, it remembers the beginning and the end and misses the pages in the middle. As for acting on its own: a task can take a dozen steps, and if every step has a small chance of going wrong, the odds that the whole thing fails get surprisingly large.</p>
+<h2>How does it work?</h2>
+<p><strong>Cut it up, then catalog it.</strong> Long documents are cut into short passages, like a library making an index card for every book. There are two ways to search. One goes by <strong>keywords</strong>, like the index at the back of a book: fast and cheap. The other goes by <strong>meaning</strong>: ask about "laptop running hot" and it still finds the page that says "computer overheating." In practice you use both: grab a big handful roughly, then have a more careful "editor" pick out the few best passages.</p>
+<p><strong>Think before acting.</strong> Like making a checklist before a business trip: flight first or hotel first, and what's the budget. The checklist gets reviewed before anything happens; after each step you look at the result and adjust if it's wrong, the way a GPS replans when you miss a turn.</p>
+<p><strong>Give it a notebook.</strong> During a chat it remembers what was just said; longer-term things go in a notebook it can flip back to later.</p>
+<h2>What it gives you / how to choose</h2>
+<p>Most products where "the AI knows our business" are built on look-it-up-then-answer; assistants that book tickets, write code or tidy spreadsheets are built on the second idea. The honest cost: <strong>when an AI that can act makes a mistake, the mistake isn't just a wrong sentence, it's an email that got sent or money that got transferred</strong>, so risky actions still need a human to say yes.</p>
+<h2>Remember it in one line</h2>
+<div class="tl">
+<p><strong>An open book fills in knowledge; hands fill in ability.</strong> Finding the right page beats piling on more pages, and the more steps there are, the more it pays to think before acting.</p>
+</div>
+<p class="switch-hint">Want the trade-offs between keyword and vector retrieval, the details of chunking and reranking, whether long context can replace RAG, how agents plan and reflect, and why ten steps leave you with only a 60% success rate? <a data-mode="deep">→ Switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">You think the model's bottleneck is that it doesn't know enough; often it's that <strong>the right context isn't in front of it</strong>. RAG answers "what should the model see," and is the <strong>feature engineering</strong> of the foundation-model era; agents add tools and planning so the model can look things up, compute and act. The hard part of both isn't the model, it's <strong>retrieval quality</strong> and <strong>the reliability of multi-step execution</strong>.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Context</strong>: everything handed to the model in this one call; it can only answer from this plus what it learned in training.</li>
+<li><strong>Embedding</strong>: a piece of text turned into a list of numbers (a vector); texts with similar meanings get nearby vectors.</li>
+<li><strong>Vector database</strong>: a database built to store vectors and quickly find "the few closest to this one."</li>
+<li><strong>Inverted index</strong>: like the index at the back of a book, it records which documents each word appears in, so looking up documents by word is very fast.</li>
+<li><strong>Latency</strong>: the wait between sending a request and getting the result.</li>
+<li><strong>Hallucination</strong>: the model confidently producing content that isn't true; see Chapter 2.</li>
+<li><strong>Function calling</strong>: the model outputs a structured "call this tool with these arguments," and a program actually runs it.</li>
+<li><strong>Precision / recall</strong>: of what came back, how much is right; of what should have come back, how much did.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 6, the middle step of the book's adaptation trilogy: Chapter 5 changes only the prompt; this chapter connects the model to <strong>external knowledge (RAG) and external tools (agents)</strong>, still without touching weights; Chapter 7 gets to finetuning. Chapter 10 later fits this retrieval and tooling into a full production architecture.</p>
+<h2>What problem this chapter solves</h2>
+<p>A model's knowledge has two hard limits: it <strong>has a cutoff date</strong>, and it <strong>doesn't contain your private data</strong> (orders, internal docs, codebases). Without material, it can only guess, and guessing means hallucination; Chapter 5 already showed that providing enough context is the most direct way to cut it down. So the question becomes: you have a million pages and room for a few hundred, <strong>which pages go in?</strong></p>
+<p>On the other side, many tasks aren't "answer a question" but "get something done": check inventory, compute a price, send an email, change code. A text-only model can't, so it needs tools and must plan its own steps. That brings new failure modes: picking the wrong tool, passing the wrong arguments, believing it's finished when it isn't, and <strong>errors compound step by step</strong>.</p>
+<h2>The core ideas, in depth</h2>
+<h3>① The skeleton of RAG: retriever + generator</h3>
+<p><strong>Retrieval-augmented generation (RAG)</strong> comes from Meta's 2020 paper of the same name: first fetch passages relevant to the question from external material, then hand them to the model along with the question to generate the answer. The system has two parts: a <strong>retriever</strong>, which does indexing and querying, and a <strong>generator</strong>, which is the model itself. As the book puts it, a model's context is always limited, and RAG lets you put in <strong>only the information relevant to this request</strong>, saving tokens and grounding each answer.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="r1" markerHeight="7" markerWidth="7" orient="auto" refX="9" refY="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<text fill="#7c8593" font-size="11" x="14" y="20">Offline: indexing</text>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect height="44" rx="8" width="110" x="14" y="30"/><rect height="44" rx="8" width="110" x="164" y="30"/><rect height="44" rx="8" width="130" x="314" y="30"/></g>
+<g fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle"><text x="69" y="57">Raw documents</text><text x="219" y="57">Chunking</text><text x="379" y="57">Keyword + vector</text></g>
+<text fill="#7c8593" font-size="11" x="14" y="112">Online: every request</text>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect height="44" rx="8" width="110" x="14" y="122"/><rect height="44" rx="8" width="110" x="164" y="122"/><rect height="44" rx="8" width="110" x="314" y="122"/></g>
+<g fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle"><text x="69" y="149">Query (rewrite)</text><text x="219" y="149">Recall top-100</text><text x="369" y="149">Rerank top-5</text></g>
+<rect fill="rgba(155,108,245,0.18)" height="60" rx="9" stroke="#9b6cf5" stroke-width="1.8" width="140" x="486" y="114"/>
+<text fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle" x="556" y="140">Model generates</text>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="556" y="158">query + 5 chunks</text>
+<g marker-end="url(#r1)" stroke="#9b6cf5" stroke-width="1.4"><line x1="126" x2="162" y1="52" y2="52"/><line x1="276" x2="312" y1="52" y2="52"/><line x1="126" x2="162" y1="144" y2="144"/><line x1="276" x2="312" y1="144" y2="144"/><line x1="426" x2="484" y1="144" y2="144"/><line x1="379" x2="230" y1="76" y2="120"/></g>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="320" y="200">Cheap recall finds everything, costly reranking orders it, the model sees only a few</text>
+</svg>
+<figcaption>Figure 1 · RAG's two paths: offline chunking and indexing; online recall and rerank, then a few chunks go to the model. Numbers are illustrative.</figcaption>
+</figure>
+<h3>② Two kinds of retrieval: by words vs by meaning</h3>
+<p><strong>Term-based retrieval</strong> matches keywords. The classic scores are <strong>TF-IDF</strong> and its refinement <strong>BM25</strong>, whose intuition is "a word that appears often in this document and rarely elsewhere makes this document more relevant." Underneath is an inverted index; Elasticsearch is the typical implementation. It's fast, cheap and works out of the box, but it doesn't know synonyms: "laptop running hot" won't find "computer overheating."</p>
+<p><strong>Embedding-based retrieval</strong> turns chunks and the query into vectors and finds the nearest few. Comparing against every vector is too slow, so it uses <strong>approximate nearest neighbor (ANN)</strong> algorithms such as HNSW (a layered graph: big jumps first, then small steps), product quantization and IVF clustering, plus libraries like FAISS, ScaNN and Annoy, trading a little accuracy for orders of magnitude in speed. It understands meaning, and you can finetune the embedding model on your data; the price is computing an embedding per chunk, storing vectors and running vector search, so it's <strong>slower and more expensive</strong>, and it's actually worse than keywords on exact terms like model numbers and names.</p>
+<p>Retrievers are evaluated with two numbers: <strong>context precision</strong> (how many retrieved chunks are truly relevant) and <strong>context recall</strong> (how many relevant chunks got retrieved); when ordering matters, add ranking metrics like NDCG and MRR. The book cautions that retrieval scores must be read alongside final answer quality: a good retrieval score doesn't guarantee a good answer.</p>
+<h3>③ Hybrid search and retrieval optimization</h3>
+<p><strong>Hybrid search</strong>: the two approaches have complementary blind spots. One common pattern is <strong>sequential</strong>: cheap keyword retrieval pulls a batch of candidates, then vectors or a <strong>reranker</strong> pick the best. Another is <strong>parallel</strong>: each side produces its own ranking and <strong>reciprocal rank fusion (RRF)</strong> merges them, on the intuition that anything ranked high on either list earns points.</p>
+<p>The book lists the four most common optimizations:</p>
+<ul>
+<li><strong>Chunking strategy</strong>: split by characters, words, sentences, paragraphs or recursively, with overlap between neighbors so a sentence isn't cut in half. Smaller chunks let you fit more of them in context, with more varied information, but each may lose its surroundings, and more chunks mean more embeddings, compute and storage; bigger chunks are the reverse. There's no universal answer; experiment on your own data.</li>
+<li><strong>Reranking</strong>: recall aims to find everything, reranking aims to order it right. It can use a more expensive model, or rank by time (in news or email, newer is often more relevant).</li>
+<li><strong>Query rewriting</strong>: in a multi-turn chat a user asks "How about Emily Doe?" Searching that as-is is meaningless; rewrite it first into a complete question, such as "When was the last time Emily Doe bought something from us?"</li>
+<li><strong>Contextual retrieval</strong>: augment each chunk with a title, tags, keywords and the questions it can answer, or have a model write a sentence or two on "what this chunk is about within the whole document" before indexing, so a chunk read alone still makes sense.</li>
+</ul>
+<p>The book also extends RAG beyond text: images can be retrieved with multimodal embeddings like CLIP; for tabular data, the model first translates the question into SQL, the query runs, and the result goes back to the model to answer.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/hybrid-search-day31.en.html" rel="noopener" target="_blank">System Design · Day 31 Hybrid Search &amp; Reranking</a> — the BM25 + vector recall, RRF fusion and cross-encoder reranking funnel under a 50M-document, p99 150ms budget</aside>
+<h3>④ Agents: environment, tools, planning</h3>
+<p>The book borrows Russell and Norvig's definition: <strong>an agent is anything that can perceive its environment and act upon it</strong>. The environment is set by the use case (the web, a code repo, a database); the actions available are set by its <strong>tools</strong>. Tools come in three kinds: <strong>knowledge augmentation</strong> (retrievers, web search, SQL queries), <strong>capability extension</strong> (calculators, code interpreters, translators, covering weaknesses like shaky arithmetic), and <strong>write actions</strong> (sending email, changing a database, transferring money). The first two only read; the third changes the world and carries the most risk.</p>
+<p>The key to <strong>planning</strong> is <strong>decoupling planning from execution</strong>: generate a plan first, have heuristics or another model <strong>validate</strong> it (do these tools exist, are the steps reasonable), and only then execute, so a bad plan doesn't burn dozens of calls. Plans can be sequential, parallel, conditional or looping. Plan granularity is a trade-off too: exact function names are easiest to execute, but the plan breaks whenever a tool is renamed; natural-language plans are more robust, but need an extra step to translate them into actual calls.</p>
+<p>Whether foundation models can plan at all is, the book admits, debated: some (Yann LeCun, for example) argue that autoregressive models only generate forward and can't backtrack, so they can't truly plan; the book's view is that a model can change course when a path fails, and that planning can be improved with prompting, tool descriptions and reflection.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="r2" markerHeight="7" markerWidth="7" orient="auto" refX="9" refY="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<rect fill="rgba(91,157,249,0.12)" height="44" rx="8" stroke="#5b9df9" stroke-width="1.4" width="100" x="14" y="88"/>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="64" y="115">Task</text>
+<rect fill="rgba(155,108,245,0.18)" height="44" rx="8" stroke="#9b6cf5" stroke-width="1.8" width="110" x="150" y="88"/>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="205" y="115">Make plan</text>
+<rect fill="rgba(91,157,249,0.12)" height="44" rx="8" stroke="#5b9df9" stroke-width="1.4" width="110" x="296" y="88"/>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="351" y="115">Validate plan</text>
+<rect fill="rgba(91,157,249,0.12)" height="44" rx="8" stroke="#5b9df9" stroke-width="1.4" width="120" x="442" y="20"/>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="502" y="47">Execute: tools</text>
+<rect fill="rgba(91,157,249,0.12)" height="44" rx="8" stroke="#5b9df9" stroke-width="1.4" width="120" x="442" y="156"/>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="502" y="183">Observe + reflect</text>
+<rect fill="rgba(91,157,249,0.06)" height="36" rx="7" stroke="#5b9df9" stroke-dasharray="4 3" width="56" x="578" y="92"/>
+<text fill="#8fbaff" font-size="12" text-anchor="middle" x="606" y="115">Done</text>
+<g marker-end="url(#r2)" stroke="#9b6cf5" stroke-width="1.4" fill="none"><line x1="116" x2="148" y1="110" y2="110"/><line x1="262" x2="294" y1="110" y2="110"/><path d="M406,100 L440,52"/><line x1="502" x2="502" y1="66" y2="154"/><path d="M440,178 C300,215 220,190 205,134"/><path d="M564,170 L590,130"/><path d="M351,134 C351,160 270,165 222,136"/></g>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="300" y="222">Not done or failed: back to planning</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="start" x="362" y="160">Rejected: redo</text>
+</svg>
+<figcaption>Figure 2 · The agent loop: validate the plan before executing; observe and reflect after each step, and return to planning if not done.</figcaption>
+</figure>
+<h3>⑤ Reflection, tool selection and memory</h3>
+<p><strong>Reflection and error correction</strong>: the best-known pattern is <strong>ReAct</strong>, where the model alternates "thought → action → observation," rethinking the next step each time a tool returns a result. <strong>Reflexion</strong> splits this into two roles: an evaluator judges whether the outcome is good, and a self-reflection module analyzes what went wrong and writes down a lesson for the next attempt. The cost is a lot of extra reasoning text each round, so <strong>latency and spend rise noticeably</strong>.</p>
+<p><strong>Tool selection</strong>: more tools mean more capability, but the model has a harder time choosing correctly and the descriptions eat context. The book suggests treating it like an experiment: compare tool sets, run <strong>ablations</strong> (remove one tool and see how much the metrics drop), and track which tool the model misuses most. Research also shows that different models prefer different tools, so the tool list should be tuned per model.</p>
+<p><strong>Memory</strong> comes in three layers: <strong>internal knowledge</strong> (in the weights), <strong>short-term memory</strong> (the conversation in context), and <strong>long-term memory</strong> (external storage pulled back by retrieval, which is RAG in essence). When the context fills up, the simplest move is first-in-first-out, dropping the oldest messages, but the oldest are often the most important (like the requirements the user stated at the start), so better approaches deduplicate, summarize, and decide which version to keep when new and old information conflict.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/agent-architectures-day5.en.html" rel="noopener" target="_blank">AI/ML · Day 5 Agent Architectures</a> — how ReAct, planner-executor, reflection and multi-agent designs differ structurally, and where each fits</aside>
+<h3>⑥ How agents fail, and how to evaluate them</h3>
+<p>The book sorts failures into three groups. <strong>Planning failures</strong>: calling a tool that doesn't exist, invalid parameters, wrong parameter values (say, a wrong exchange rate), missing the goal or breaking a constraint (a $300 budget but a $500 ticket), running out of time, and the sneakiest, <strong>reflection errors</strong>: being convinced the task is done when it isn't. <strong>Tool failures</strong>: the tool itself returns a wrong result, or translating the plan into calls goes wrong. <strong>Efficiency problems</strong>: too many steps, too much cost, too slow.</p>
+<p>To evaluate: build a set of (task, tool inventory) examples, have the agent generate plans, and measure the share of valid plans, how many attempts it needs on average, and the rate of each kind of invalid call. Why be this strict? Because <strong>errors compound</strong>: at 95% accuracy per step, a 10-step task succeeds only about <code>0.95¹⁰ ≈ 60%</code> of the time, and a 100-step task about 0.6%. The longer the chain, the more per-step reliability matters.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg">
+<line stroke="#7c8593" stroke-width="1" x1="70" x2="600" y1="170" y2="170"/>
+<line stroke="#7c8593" stroke-width="1" x1="70" x2="70" y1="24" y2="170"/>
+<path d="M70,30 L96,37 L123,44 L150,50 L176,56 L202,62 L229,67 L256,72 L282,77 L308,82 L335,86 L362,90 L388,94 L414,98 L441,102 L468,105 L494,108 L520,111 L547,114 L574,117 L600,120" fill="none" stroke="#5b9df9" stroke-width="2.2"/>
+<path d="M70,30 L96,31 L123,33 L150,34 L176,36 L202,37 L229,38 L256,40 L282,41 L308,42 L335,43 L362,45 L388,46 L414,47 L441,48 L468,50 L494,51 L520,52 L547,53 L574,54 L600,55" fill="none" stroke="#9b6cf5" stroke-width="2.2"/>
+<circle cx="335" cy="86" fill="#5b9df9" r="5"/>
+<text fill="#8fbaff" font-size="12" x="350" y="132">95% per step: ~60% at 10 steps</text>
+<text fill="#c9b3fa" font-size="12" x="400" y="38">99% per step: ~90% at 10 steps</text>
+<g fill="#b9c0ca" font-size="11" text-anchor="middle"><text x="70" y="188">0 steps</text><text x="335" y="188">10 steps</text><text x="600" y="188">20 steps</text></g>
+<text fill="#7c8593" font-size="11" text-anchor="middle" transform="rotate(-90 34 100)" x="34" y="100">Task success rate</text><g fill="#7c8593" font-size="10" text-anchor="end"><text x="64" y="34">100%</text><text x="64" y="174">0</text></g>
+</svg>
+<figcaption>Figure 3 · Compounding errors: a few points of per-step accuracy decide whether a multi-step task probably succeeds or probably fails. Vertical axis 0 to 100%.</figcaption>
+</figure>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · Choosing a retrieval approach (the book's comparison)</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Dimension</th><th>Term-based (BM25 / Elasticsearch)</th><th>Embedding-based (vectors + ANN)</th></tr></thead>
+<tbody>
+<tr><th>Query speed</th><td><strong>Much faster</strong>, direct inverted-index lookup</td><td>Slower: embed the query, then nearest-neighbor search</td></tr>
+<tr><th>Quality</th><td>Strong out of the box, hard to improve</td><td>Understands meaning; <strong>can beat term-based once finetuned</strong></td></tr>
+<tr><th>Cost</th><td>Cheap</td><td>Embedding compute, vector storage and search all cost money</td></tr>
+<tr><th>Blind spot</th><td>Synonyms, rephrasing</td><td>Exact terms: model numbers, names, IDs</td></tr>
+<tr><th>Good for</th><td>A starting baseline, exact lookup</td><td>Natural-language questions; pairing with term-based in hybrid search</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Stuff it all in context vs RAG</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Choice</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Everything in context</th><td>Small corpora (Anthropic suggests under 200K tokens, about 500 pages), prototypes</td><td>Every request pays for every token and is slower; the middle gets missed</td></tr>
+<tr><th>RAG</th><td>Large, frequently updated corpora; answers that need citations</td><td><strong>If retrieval misses, the model can't answer right</strong>; an index to maintain</td></tr>
+</tbody></table></div>
+<p>The book's judgment: context windows will keep growing, but <strong>RAG won't go away</strong>. The amount of data grows faster still; being able to read long context isn't the same as using it well; and every extra token costs money and latency.</p>
+<p class="tcap">Table 3 · How much autonomy to give the model</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Shape</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Single call + retrieval</th><td>Q&amp;A, summaries; enough for most apps to start</td><td>Can't do multi-step tasks</td></tr>
+<tr><th>Fixed workflow (steps written by people)</th><td>Predictable steps, like classify then route</td><td>Gets stuck on anything outside the flow</td></tr>
+<tr><th>Agent (model plans its own steps)</th><td>Open-ended tasks whose steps can't be known in advance</td><td><strong>Compounding errors, multiplied cost and latency</strong>; write actions need human approval</td></tr>
+</tbody></table></div>
+<h2>Why it matters / in real systems</h2>
+<p>Nearly every "chatbot connected to the company knowledge base" today is RAG, and AI search like Perplexity or ChatGPT's web search runs the same retrieve-then-generate loop; coding assistants like Claude Code and Cursor are agents: read code, run tests, edit files, repeat until it passes. Asked in an interview "RAG quality is bad, how do you debug it?", the answer is <strong>evaluate retrieval and generation separately</strong>: if retrieval recall is low, tune chunking, add hybrid search and reranking, rewrite queries; only when retrieval is fine look at the prompt and the model. Asked "how do you make agents reliable?", answer <strong>decouple planning from execution, cap the number of steps, require human approval for write actions, and track failures by type, step by step</strong>.</p>
+<div class="ev">
+<div class="evh">Industry evidence · in their own published words</div>
+<ul>
+<li><strong>Meta (2020)</strong>: the RAG paper combines a model's "parametric memory" with retrievable "non-parametric memory," and argues this addresses models' difficulty in providing provenance and updating their knowledge. <span class="src">Lewis et al., <a href="https://arxiv.org/abs/2005.11401" rel="noopener" target="_blank">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</a>, NeurIPS 2020</span></li>
+<li><strong>Anthropic (2024)</strong>: prepending model-written context to each chunk before building the vector and BM25 indexes cut the top-20 retrieval failure rate from <strong>5.7% to 2.9% (-49%)</strong>, and adding reranking took it to <strong>1.9% (-67%)</strong>; the same post suggests that a knowledge base under 200K tokens can simply go into the prompt whole. <span class="src"><a href="https://www.anthropic.com/news/contextual-retrieval" rel="noopener" target="_blank">Introducing Contextual Retrieval</a>, Anthropic 2024</span></li>
+<li><strong>Stanford and others (2023)</strong>: multi-document QA experiments found performance is highest when the relevant information is at the beginning or end of the context and <strong>degrades significantly</strong> in the middle, even for long-context models, which is exactly the hidden risk of stuffing everything in. <span class="src">Liu et al., <a href="https://arxiv.org/abs/2307.03172" rel="noopener" target="_blank">Lost in the Middle</a>, TACL 2023</span></li>
+<li><strong>Google and Princeton (2022)</strong>: ReAct interleaves reasoning and acting; on the interactive ALFWorld and WebShop benchmarks, with only one or two examples, it beat imitation and reinforcement learning methods by <strong>34 and 10 points of absolute success rate</strong>. <span class="src">Yao et al., <a href="https://arxiv.org/abs/2210.03629" rel="noopener" target="_blank">ReAct</a>, ICLR 2023</span></li>
+<li><strong>Anthropic (2024)</strong>: summarizing work with dozens of teams, the most successful agent implementations <strong>weren't using complex frameworks</strong> but simple, composable patterns; for many applications, a single call with retrieval and in-context examples is enough. <span class="src"><a href="https://www.anthropic.com/research/building-effective-agents" rel="noopener" target="_blank">Building effective agents</a>, Anthropic 2024</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/rag-systems-day4.en.html" rel="noopener" target="_blank">AI/ML · Day 4 RAG Systems</a> — the evolution from naive RAG to multi-hop and graph retrieval, and how to evaluate each stage</aside>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"RAG means plugging in a vector database"</strong>: the book stresses that keyword retrieval is a strong baseline; BM25 plus reranking is enough in many cases, and vector search can stumble on model numbers and IDs.</li>
+<li><strong>"With a long enough context we don't need RAG"</strong>: fitting isn't using well, and it's slower and costlier; stuffing it all in only suits small corpora.</li>
+<li><strong>Judging only the final answer</strong>: evaluate retrieval and generation separately, or you can't tell "didn't find it" from "didn't use it."</li>
+<li><strong>Picking chunk sizes by gut</strong>: chunk size and overlap have no universal optimum; experiment on your own data and questions.</li>
+<li><strong>"More autonomy is better"</strong>: the longer the chain, the harsher the compounding; if a flow can be hard-coded, don't hand it to the model to plan.</li>
+<li><strong>Trusting the agent's "I'm done"</strong>: reflection errors are the sneakiest failure; completion should be confirmed by external checks (tests, validation).</li>
+<li><strong>Write actions without a gate</strong>: sending email, moving money and deleting data need human approval; Chapter 5's indirect prompt injection can hijack tools through retrieved content.</li>
+<li><strong>Limits of its time</strong>: the book was written in 2024; since then tool-connection standards like MCP, longer contexts and reasoning models have changed many engineering details, but "retrieval quality sets the ceiling" and "multi-step errors compound" still hold.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>① RAG is feature engineering for foundation models: put only what this request needs into context.</p>
+<p>② The skeleton is a retriever (index + query) plus a generator; if retrieval misses, the model can't answer right.</p>
+<p>③ Keyword retrieval is fast, cheap and strong out of the box; vector retrieval understands meaning and can be finetuned, but is slower and costlier.</p>
+<p>④ Hybrid search: sequential recall-then-rerank, or parallel rankings merged with RRF.</p>
+<p>⑤ Four optimizations: chunking, reranking, query rewriting, adding context to chunks.</p>
+<p>⑥ Long context won't replace RAG: data grows faster, the middle gets missed, every token costs money.</p>
+<p>⑦ Agent = environment + tools; tools are knowledge augmentation, capability extension and write actions, and write actions are riskiest.</p>
+<p>⑧ Decouple planning from execution and validate plans first; ReAct and Reflexion correct errors through reflection, at a cost in latency and spend.</p>
+<p>⑨ Failures are planning, tool and efficiency failures; the sneakiest is "thinking it's done."</p>
+<p>⑩ Errors compound: 95% per step leaves about 60% after 10 steps.</p>
+</div>
+</div>
+<footer>Book Deep Read · reading this page ≈ getting the core of the chapter; for the full cases and extensions, go back to the book.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>
