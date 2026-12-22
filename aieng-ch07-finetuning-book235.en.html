@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering Chapter 7 · Finetuning: finetuning vs RAG, the memory math, LoRA/QLoRA, and model merging — Book Deep Read 235</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · AI Engineering · Chapter 7</p>
+<h1>Finetuning: the last resort, not the first move</h1>
+<p class="sub">AI Engineering · Ch 7 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch07-finetuning-book235.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Simple</button>
+<button data-mode="deep">Deep read</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>The AI writing assistant you use always answers in the same tone and the same layout; a hospital's AI can read notes packed with medical shorthand. Behind many of these is an off-the-shelf model that was <strong>trained one more round, on purpose</strong>. That is finetuning. This chapter covers when it is worth doing, how to do it on a single graphics card, and when to stay away from it.</p>
+<h2>An analogy</h2>
+<p>An off-the-shelf model is like a bright new graduate who knows a bit of everything. If you want them to write reports the company way, you have two options. You can attach a detailed instruction sheet to every task, which is prompting. Or you can send them to <strong>onboarding training</strong> so the habits stick and you never have to explain again, which is finetuning. Training works, but it costs money and time, and they may forget some of what they used to know.</p>
+<h2>Why it used to be hard</h2>
+<p>A large model's "brain" is billions of numbers. Retraining all of it means holding those numbers in memory plus several "scratch pads" per number to track which way to nudge it. That takes several times the memory needed just to use the model, more than most teams have.</p>
+<h2>How it works</h2>
+<p><strong>Change only a small part.</strong> Researchers found that teaching a model a new trick needs only a tiny change. So instead of touching the billions of original numbers, you add a thin "patch" next to them and train only the patch, like sticking notes in the margins instead of rewriting the textbook.</p>
+<p><strong>Store the original in a compressed form.</strong> The original numbers are kept in a coarser format, like saving a high-resolution photo as a smaller file: far less space, little lost detail. Together, the two tricks let one large graphics card train a very large model.</p>
+<p><strong>One model, swappable patches.</strong> Because each patch is small, one base model can wear different patches on demand: one for this customer, another for that task. Several patches can even be merged so one model can do several jobs.</p>
+<h2>What it buys you / how to choose</h2>
+<p>The book's advice is blunt: <strong>write a good prompt first, connect a document store if knowledge is missing, and finetune only when the model knows what to say but will not say it the way you need.</strong> Facts come from looking things up; habits come from practice. The honest cost is that a finetuned model is yours to maintain, and when a stronger model comes out next year, the training may have been for nothing.</p>
+<h2>Remember it in one line</h2>
+<div class="tl">
+<p><strong>Missing knowledge? Open the book. Missing habits? Then train</strong>, and even then, add notes in the margins instead of rewriting the book.</p>
+</div>
+<p class="switch-hint">Want the line between finetuning and RAG, where the memory actually goes, how LoRA and QLoRA save it, how models are merged, and how to start on hyperparameters? <a data-mode="deep">→ Switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">You might think finetuning is for teaching a model new knowledge. It is actually best at <strong>changing behavior and format</strong>: knowledge goes to RAG, form goes to finetuning. What usually blocks finetuning is not the algorithm but <strong>memory</strong>. This chapter's stars, LoRA, QLoRA and model merging, all answer one question: how do you change very few parameters and still get close to the result of full training?</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Parameters / weights</strong>: the numbers inside a model that training can change. The model's abilities live in them.</li>
+<li><strong>Backpropagation</strong>: in training, first measure how wrong the output is, then work backward to find how much each parameter should move, and in which direction.</li>
+<li><strong>Gradient</strong>: the result of that step, one "how to change" value per parameter.</li>
+<li><strong>Optimizer</strong>: the rule that actually updates parameters from gradients. The popular Adam keeps two extra running statistics per parameter.</li>
+<li><strong>GPU memory</strong>: the memory on the graphics card. Parameters and intermediate results must all fit here during training and inference.</li>
+<li><strong>Matrix and rank</strong>: a matrix is a table of numbers. Its rank is, roughly, how many truly independent "dimensions" of information it holds.</li>
+<li><strong>Catastrophic forgetting</strong>: after learning a new task, the model gets noticeably worse at old ones.</li>
+<li><strong>Distillation</strong>: training a small model on a large model's outputs so the small one imitates the large one.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 7, the last step of the book's "adaptation" trilogy. Chapter 5 changes the prompt and Chapter 6 adds outside knowledge and tools, and neither touches the weights. This chapter is the first to <strong>change the model itself</strong>. Chapter 8 then covers what finetuning needs most: data.</p>
+<h2>What problem this chapter solves</h2>
+<p>Prompting and RAG have a ceiling. The model keeps breaking your JSON format, never quite learns a rare SQL dialect, never sounds like your brand. More examples help only a little, and you pay tokens for them on every request. Finetuning <strong>writes these requirements into the weights</strong>, the most thorough form of adaptation.</p>
+<p>It is also the most expensive. You need data, training know-how, and your own hosting and monitoring. Fully finetuning a 13-billion-parameter model needs about 78 GB of GPU memory for gradients and optimizer states alone (see below), far beyond a common GPU. Without solving memory, finetuning stays a big-company privilege; without deciding whether to do it at all, you can spend weeks on a model the next base model beats a month later.</p>
+<h2>The core ideas, explained</h2>
+<h3>① When to finetune, and when to stay away</h3>
+<p><strong>Finetuning</strong> means continuing to train all or part of an existing model to adapt it to a task. It is a form of <strong>transfer learning</strong>: abilities learned from huge data carry over to a new task, so far less data is needed. The book lists several forms: <strong>continued pre-training</strong> on raw domain text (self-supervised, no labels), <strong>supervised finetuning</strong> on (instruction, response) pairs, <strong>preference finetuning</strong> on preference data, and <strong>long-context finetuning</strong> to extend context length.</p>
+<p><strong>Reasons to finetune</strong>: better ability on a specific task or domain; reliably following an output format; reducing bias; and the one the book values most, <strong>distilling a large model's ability into a small one</strong>. A finetuned small model often beats a much larger general model on a single task, while being cheaper and faster to serve.</p>
+<p><strong>Reasons not to</strong>: getting better at one task <strong>can make others worse</strong>; the upfront cost is high (data, training skills, self-hosted inference, ongoing maintenance); and base models improve so fast that your carefully finetuned version may soon be matched by the next general model.</p>
+<p>The book's key dividing line: first classify the failure. <strong>Information-based failures</strong> (wrong because it does not know: private data, recent facts) call for RAG. <strong>Behavior-based failures</strong> (knows but does it wrong: format, tone, off-target answers) call for finetuning. In short, <strong>"finetuning is for form, RAG is for facts."</strong> The research the book cites also shows RAG consistently beating finetuning at injecting new knowledge.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 640 250" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="f1" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"></path></marker></defs>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect height="46" rx="8" width="130" x="14" y="100"></rect><rect height="46" rx="8" width="120" x="170" y="100"></rect><rect height="46" rx="8" width="120" x="316" y="100"></rect></g>
+<g fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle"><text x="79" y="121">① Good prompt</text><text x="230" y="121">② More examples</text><text x="376" y="121">③ Add RAG</text></g>
+<g fill="#b9c0ca" font-size="10.5" text-anchor="middle"><text x="79" y="138">Chapter 5 practices</text><text x="230" y="138">a few to dozens</text><text x="376" y="138">start with keywords</text></g>
+<rect fill="rgba(91,157,249,0.12)" height="46" rx="8" stroke="#5b9df9" stroke-width="1.4" width="150" x="476" y="24"></rect>
+<text fill="#e7ebf1" font-size="11.5" font-weight="700" text-anchor="middle" x="551" y="45">Missing info: better RAG</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="551" y="62">vectors, hybrid, rerank</text>
+<rect fill="rgba(155,108,245,0.18)" height="46" rx="8" stroke="#9b6cf5" stroke-width="1.8" width="150" x="476" y="176"></rect>
+<text fill="#e7ebf1" font-size="11.5" font-weight="700" text-anchor="middle" x="551" y="197">Wrong behavior: finetune</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="551" y="214">format, tone, task skill</text>
+<g fill="none" marker-end="url(#f1)" stroke="#9b6cf5" stroke-width="1.4"><line x1="146" x2="168" y1="123" y2="123"></line><line x1="292" x2="314" y1="123" y2="123"></line><path d="M438,112 L474,56"></path><path d="M438,134 L474,190"></path></g>
+<text fill="#8fbaff" font-size="11" text-anchor="middle" x="551" y="122">Both: RAG + finetune</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="230" y="200">At every step, evaluate to classify the failure</text>
+</svg>
+<figcaption>Figure 1 · The adaptation order the book suggests: cheap steps first; after step ③, branch by failure type. Information failures get better retrieval; only behavior failures get finetuning.</figcaption>
+</figure>
+<aside class="xref"><a href="https://hub.cissychen.com/super-individual/fine-tuning-day12.en.html" rel="noopener" target="_blank">Super Individual · Day 12 Fine-tuning vs Prompting</a> — working out, for individuals and small teams, when finetuning pays off and when to keep prompting</aside>
+<h3>② Where the memory goes: a bill you can do by hand</h3>
+<p>The book stresses that <strong>the number of trainable parameters</strong> drives finetuning's memory cost. Inference needs only the weights: parameter count <code>N</code> times bytes per parameter <code>M</code>, plus about 20% for intermediate results and caches. At 13 billion parameters and 2 bytes each, the weights are 26 GB and inference needs about 31 GB.</p>
+<p>Training adds three things: <strong>gradients</strong> (one per trainable parameter), <strong>optimizer states</strong> (two per parameter for Adam), and the <strong>activations</strong> backpropagation needs. Fully finetuning that same 13B model takes <code>13B × 3 × 2 bytes = 78 GB</code> for gradients and optimizer states; add the 26 GB of weights and the activations and you are easily past 100 GB. Activations are often larger than the weights. <strong>Gradient checkpointing</strong> saves them by not storing intermediate results and recomputing them on the backward pass, trading time for memory.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">
+<g fill="#cdd3db" font-size="12" font-weight="700" text-anchor="end"><text x="118" y="46">Inference</text><text x="118" y="106">Full finetune</text><text x="118" y="166">LoRA finetune</text></g>
+<rect fill="rgba(91,157,249,0.35)" height="30" stroke="#5b9df9" width="104" x="128" y="26"></rect><rect fill="rgba(91,157,249,0.12)" height="30" stroke="#5b9df9" stroke-dasharray="3 2" width="21" x="232" y="26"></rect>
+<rect fill="rgba(91,157,249,0.35)" height="30" stroke="#5b9df9" width="104" x="128" y="86"></rect><rect fill="rgba(155,108,245,0.3)" height="30" stroke="#9b6cf5" width="104" x="232" y="86"></rect><rect fill="rgba(155,108,245,0.5)" height="30" stroke="#9b6cf5" width="208" x="336" y="86"></rect><rect fill="rgba(255,255,255,0.04)" height="30" stroke="#7c8593" stroke-dasharray="3 2" width="70" x="544" y="86"></rect>
+<rect fill="rgba(91,157,249,0.35)" height="30" stroke="#5b9df9" width="104" x="128" y="146"></rect><rect fill="rgba(155,108,245,0.5)" height="30" stroke="#9b6cf5" width="5" x="232" y="146"></rect><rect fill="rgba(255,255,255,0.04)" height="30" stroke="#7c8593" stroke-dasharray="3 2" width="40" x="237" y="146"></rect>
+<g fill="#e7ebf1" font-size="11" text-anchor="middle"><text x="180" y="45">Weights 26GB</text><text x="180" y="105">Weights 26GB</text><text x="284" y="105">Gradients 26GB</text><text x="440" y="105">Adam states 52GB</text><text x="579" y="105">Activations</text><text x="180" y="165">Weights 26GB</text></g>
+<text fill="#b9c0ca" font-size="11" x="262" y="45">~ +20% caches etc., ~31GB total</text>
+<text fill="#b9c0ca" font-size="11" x="286" y="165">patch gradients and states are tiny, plus some activations</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="370" y="205">13B params at 2 bytes; roughly to scale; activations vary with batch and length</text>
+</svg>
+<figcaption>Figure 2 · Three memory bills for the same model: in full finetuning the bulk is gradients and optimizer states, not weights; LoRA pays them for only a few parameters.</figcaption>
+</figure>
+<p>The other knob is <strong>numerical precision</strong>: FP32 uses 4 bytes per number, FP16 and BF16 2 bytes, INT8 1 byte, INT4 half a byte. BF16 gives up precision bits to keep FP32's range, so it rarely overflows, and it became the training default. The book warns that loading a model in the wrong format (say, loading a BF16-trained model as FP16) can quietly change output quality. <strong>Quantization</strong> means lowering precision. The most common kind happens after training (post-training quantization); you can also simulate low precision during training (quantization-aware training), or run most computation in low precision and keep critical parts in high precision (<strong>mixed-precision training</strong>).</p>
+<h3>③ Parameter-efficient finetuning: train ~1% and get close to full</h3>
+<p>Full finetuning pays gradients and optimizer states for every parameter, hence <strong>parameter-efficient finetuning (PEFT)</strong>: freeze the original model and train only a small set of (added) parameters. The pioneer was Houlsby et al.'s 2019 <strong>adapter</strong>: small modules inserted into each layer. On the GLUE benchmark, training about 3% of the parameters came within 0.4% of full finetuning. The catch: the extra layers slow inference.</p>
+<p>The book splits PEFT into two families. <strong>Adapter-based methods</strong> add trainable weights to the model; LoRA is the flagship, alongside BitFit, IA3 and others. <strong>Soft-prompt-based methods</strong> prepend a sequence of trainable vectors to the input, a "prompt" that is learned by training and readable only by the model; examples are prefix tuning and prompt tuning. The book notes that in practice LoRA dominates.</p>
+<h3>④ LoRA: split one update into two skinny matrices</h3>
+<p><strong>LoRA (low-rank adaptation)</strong> comes from a 2021 Microsoft paper. The intuition: a weight matrix <code>W</code> in the model may be thousands by thousands of numbers. What finetuning must learn is its <strong>change</strong>, and that change carries little real information, so it can be approximated by multiplying two skinny matrices <code>A</code> and <code>B</code>. Their narrow side is the <strong>rank</strong> <code>r</code>. During training <code>W</code> stays frozen and only <code>A</code> and <code>B</code> are trained.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 640 246" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="f3" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"></path></marker></defs>
+<rect fill="rgba(91,157,249,0.12)" height="40" rx="8" stroke="#5b9df9" stroke-width="1.4" width="90" x="14" y="95"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="59" y="120">Input</text>
+<rect fill="rgba(91,157,249,0.22)" height="120" rx="6" stroke="#5b9df9" stroke-width="1.4" width="120" x="170" y="18"></rect>
+<text fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle" x="230" y="72">Original W</text>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="230" y="92">frozen</text>
+<rect fill="rgba(155,108,245,0.25)" height="60" rx="4" stroke="#9b6cf5" stroke-width="1.8" width="16" x="190" y="156"></rect>
+<rect fill="rgba(155,108,245,0.25)" height="16" rx="4" stroke="#9b6cf5" stroke-width="1.8" width="60" x="228" y="178"></rect>
+<g fill="#c9b3fa" font-size="12" font-weight="700" text-anchor="middle"><text x="198" y="150">A</text><text x="258" y="172">B</text></g>
+<text fill="#b9c0ca" font-size="10.5" x="228" y="210">narrow side = rank r</text>
+<circle cx="420" cy="115" fill="rgba(155,108,245,0.18)" r="18" stroke="#9b6cf5" stroke-width="1.6"></circle>
+<text fill="#e7ebf1" font-size="16" font-weight="700" text-anchor="middle" x="420" y="121">+</text>
+<rect fill="rgba(91,157,249,0.12)" height="40" rx="8" stroke="#5b9df9" stroke-width="1.4" width="100" x="526" y="95"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="576" y="120">Output</text>
+<g fill="none" marker-end="url(#f3)" stroke="#9b6cf5" stroke-width="1.4"><path d="M106,108 L168,80"></path><path d="M106,122 L186,184"></path><path d="M292,78 L404,108"></path><path d="M290,186 L406,128"></path><line x1="207" x2="226" y1="186" y2="186"></line><line x1="440" x2="524" y1="115" y2="115"></line></g>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="320" y="238">Train only A and B; A×B can be merged into W before serving: no extra inference step</text>
+</svg>
+<figcaption>Figure 3 · LoRA: the original weights stay frozen; a side path multiplies two small matrices to produce the change, which is added to the original output.</figcaption>
+</figure>
+<p><strong>Why it works</strong>: research the book cites found that pre-trained models have a low "intrinsic dimension": the larger and better pre-trained the model, the fewer effective degrees of freedom it needs to adapt to a new task. So a very small rank per matrix, typically single digits to a few dozen, is enough. The paper reports that on GPT-3 175B, LoRA cut trainable parameters about 10,000-fold and memory needs to about a third, with quality on par with full finetuning.</p>
+<p><strong>How to configure it</strong>: LoRA can attach to the attention query, key, value and output projections, and to the feedforward layers. Under a fixed parameter budget, the original paper found query and value matrices gave the best value; others find that attaching to more matrices works better. The rank need not be large; a scaling factor <code>α</code> controls how strongly the patch applies.</p>
+<p><strong>How to serve it</strong>: either add <code>A×B</code> back into <code>W</code> to get an ordinary model with zero extra inference latency, or keep the base resident and the patches separate, attaching them per request: slightly more latency, huge storage savings. Do the math: a 7B model in FP16 is about 14 GB, while one patch is tens of MB. For 100 customers, merging everything means storing about 1.4 TB; keeping them separate means one base plus 100 small patches, and switching customers is just swapping a patch.</p>
+<p><strong>QLoRA</strong> (2023) goes further: it quantizes the frozen base to 4 bits (a format called NF4) and adds paged optimizers that move optimizer states to CPU memory when the GPU runs short, so a <strong>65-billion-parameter model can be finetuned on one 48 GB GPU</strong>. The cost is repeatedly converting 4-bit numbers back to higher precision during computation, which makes training slower.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/model-compression-day31.en.html" rel="noopener" target="_blank">AI/ML · Day 31 Model Compression</a> — how quantization, pruning and distillation work, and the real accuracy and speed costs of INT8 / INT4</aside>
+<h3>⑤ Model merging: turning several finetuned models into one</h3>
+<p><strong>Model merging</strong> combines several models into one, often so one model has several separately finetuned abilities. Compared with training all tasks at once on a mixed dataset, it lets you train separately and combine later. Compared with training tasks one after another, it avoids later training overwriting earlier training, that is, catastrophic forgetting. The book names two more uses: combining models into one when a device cannot hold several, and <strong>federated learning</strong>, where devices train on local data and the results are merged.</p>
+<p>Three approaches. <strong>Summing</strong>: take a weighted average of the models' parameters, or add <strong>task vectors</strong> ("finetuned minus base") onto the base, or interpolate on a sphere with SLERP; before merging, TIES or DARE can prune redundant small changes to reduce interference between tasks. <strong>Layer stacking</strong>: take layers from different models and stack them into a deeper one, nicknamed frankenmerging, usually followed by more finetuning; the same idea can "upcycle" a model into a mixture-of-experts (MoE) model. <strong>Concatenation</strong>: put two patches side by side; parameter counts add up and no memory is saved, so the book does not recommend it.</p>
+<h3>⑥ Finetuning in practice: picking a base, setting hyperparameters</h3>
+<p>The book offers two starting paths. The <strong>progression path</strong>: get the training code working with the cheapest, fastest model, validate data and pipeline with a mid-sized one, then push quality with the strongest model you can afford. The <strong>distillation path</strong>: train a strong-enough model on a little data, use it to generate more training data, then train a cheap small model on that data for production.</p>
+<p>The book highlights four hyperparameters. <strong>Learning rate</strong>: too high diverges, too low learns slowly; common values fall between <code>1e-7</code> and <code>1e-3</code>. <strong>Batch size</strong>: too small is unstable; if memory is short, gradient accumulation builds a larger effective batch. <strong>Number of epochs</strong>: small datasets need more, large ones fewer; watch validation loss to avoid overfitting. <strong>Prompt loss weight</strong>: how much the prompt's tokens count toward the loss; the lower it is, the more the model focuses on learning the response instead of echoing the prompt.</p>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · Match the tool to the type of failure</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Tool</th><th>Good at</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Prompt + examples</th><td>Starting point for most tasks; fastest to iterate</td><td>Examples take context and are billed every call; behavior hard to fully stabilize</td></tr>
+<tr><th>RAG</th><td><strong>Information failures</strong>: private data, recent facts, citations</td><td>Missed retrieval means a wrong answer; one more index to maintain</td></tr>
+<tr><th>Finetuning</th><td><strong>Behavior failures</strong>: format, tone, niche tasks; distilling a cheaper small model</td><td>Needs data and training skill, self-hosting; may hurt other abilities; may go stale when the base model improves</td></tr>
+<tr><th>RAG + finetuning</th><td>Missing both knowledge and behavior</td><td>Both costs stack; evaluate separately to know which part is failing</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Three ways to finetune (13B parameters at 2-byte precision)</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Method</th><th>Training memory</th><th>Quality</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Full finetuning</th><td>Weights 26GB + gradients and states 78GB + activations</td><td>Highest ceiling</td><td>Multiple GPUs; a full model copy per task; highest forgetting risk</td></tr>
+<tr><th>LoRA</th><td>About the 26GB of weights + activations</td><td>Close to full on most tasks</td><td>Tune rank and target matrices; slight latency if attached separately</td></tr>
+<tr><th>QLoRA</th><td>4-bit base about 7GB + activations</td><td>Close to LoRA</td><td>Repeated dequantization, <strong>slower training</strong></td></tr>
+</tbody></table></div>
+<p class="tcap">Table 3 · How to serve the patches</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Option</th><th>Fits</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Merge into the base</th><td>One or two custom versions; latency-sensitive</td><td>A full model copy per version</td></tr>
+<tr><th>Base + many patches</th><td>Many customers, many tasks, on-device</td><td>One extra computation at inference; the serving stack must swap patches per request</td></tr>
+<tr><th>Merge multiple models</th><td>One model needs several skills; device cannot hold several</td><td>Tasks may interfere; needs pruning and evaluation</td></tr>
+</tbody></table></div>
+<h2>Why it matters / in real systems</h2>
+<p>Hugging Face's PEFT library turns LoRA and related methods into a few lines of configuration, and the open-source community finetunes models with billions to hundreds of billions of parameters on a single GPU thanks to LoRA and QLoRA. Asked in an interview "our support bot keeps getting company policy wrong, should we finetune?", the right answer is <strong>classify the failure first</strong>: not knowing the policy is an information problem, so use RAG; knowing it but getting format or tone wrong is when finetuning comes in. Asked "build a custom model for each of 100 enterprise customers", answer <strong>a shared base plus one LoRA patch per customer</strong>, and show the storage gap of two orders of magnitude.</p>
+<div class="ev">
+<div class="evh">Industry evidence · what public sources say</div>
+<ul>
+<li><strong>Microsoft (2021)</strong>: compared with fully finetuning GPT-3 175B with Adam, LoRA reduces trainable parameters by <strong>10,000 times</strong> and the GPU memory requirement by <strong>3 times</strong>, and unlike adapters adds no inference latency. <span class="src">Hu et al., <a href="https://arxiv.org/abs/2106.09685" rel="noopener" target="_blank">LoRA: Low-Rank Adaptation of Large Language Models</a>, 2021</span></li>
+<li><strong>University of Washington (2023)</strong>: QLoRA can finetune a 65B-parameter model on a <strong>single 48 GB GPU</strong>; the resulting Guanaco reaches 99.3% of ChatGPT's performance on the Vicuna benchmark after 24 hours of finetuning on one GPU. <span class="src">Dettmers et al., <a href="https://arxiv.org/abs/2305.14314" rel="noopener" target="_blank">QLoRA: Efficient Finetuning of Quantized LLMs</a>, NeurIPS 2023</span></li>
+<li><strong>Apple (2024)</strong>: its roughly 3B-parameter on-device foundation model uses a set of LoRA adapters on the attention matrices, projection matrix and feedforward layers, <strong>dynamically loaded, cached and swapped</strong> per task; a rank-16 adapter typically takes tens of megabytes. <span class="src"><a href="https://machinelearning.apple.com/research/introducing-apple-foundation-models" rel="noopener" target="_blank">Introducing Apple's On-Device and Server Foundation Models</a>, Apple ML Research 2024</span></li>
+<li><strong>Grammarly team (2023)</strong>: CoEdIT, instruction-tuned for text editing, is competitive with the largest public instruction-tuned models while being <strong>nearly 60x smaller</strong>, a case of a finetuned small model matching general large ones. <span class="src">Raheja et al., <a href="https://arxiv.org/abs/2305.09857" rel="noopener" target="_blank">CoEdIT</a>, EMNLP Findings 2023</span></li>
+<li><strong>The other side (2023)</strong>: in a head-to-head on knowledge injection, RAG <strong>consistently outperformed</strong> unsupervised finetuning, both for knowledge seen in training and for entirely new knowledge; models struggle to learn new facts through finetuning. <span class="src">Ovadia et al., <a href="https://arxiv.org/abs/2312.05934" rel="noopener" target="_blank">Fine-Tuning or Retrieval?</a>, 2023</span></li>
+</ul>
+</div>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"Finetuning teaches the model new knowledge"</strong>: it can squeeze some in, but expensively and unreliably. For facts, try RAG first.</li>
+<li><strong>Finetuning before prompting well</strong>: many teams finetune without a good prompt, and once the prompt is fixed the gap disappears. You need a prompt baseline to know whether finetuning is worth it.</li>
+<li><strong>Watching only the target task</strong>: finetuning can damage other abilities, safety alignment included. Researchers from Princeton and elsewhere showed that finetuning GPT-3.5 Turbo on just 10 adversarial examples, for under $0.20, broke its safety guardrails, and that ordinary data weakens them too. Regression-test general ability and safety before shipping.</li>
+<li><strong>Counting only weight memory</strong>: in full training most memory goes to gradients and optimizer states, and with long sequences activations can exceed the weights.</li>
+<li><strong>"Higher rank is better"</strong>: LoRA's gains from raising rank saturate fast; which matrices you attach to often matters more.</li>
+<li><strong>"Quantization is free"</strong>: a low-bit base saves memory but trains slower, and loading the wrong precision format quietly degrades quality.</li>
+<li><strong>Limits of its time</strong>: the book was written in 2024. Base models and context windows have kept improving since, shrinking the set of cases that need finetuning, but "information via retrieval, behavior via finetuning" and "do the memory math first" still hold.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>① Finetuning is the last resort: prompt well, add examples, add RAG, then decide by failure type.</p>
+<p>② Information failures go to RAG, behavior failures to finetuning: finetuning is for form, RAG is for facts.</p>
+<p>③ One of the best reasons to finetune is distillation: a small model specialized on one job often beats a large general one.</p>
+<p>④ Costs: possible damage to other abilities and safety, self-hosting, and staleness when base models improve.</p>
+<p>⑤ Memory math: inference is about 1.2× the weights; full training adds gradients, two Adam states, and activations.</p>
+<p>⑥ BF16 trades precision for range and became the training default; quantization trades bits for memory.</p>
+<p>⑦ PEFT freezes the base and trains few parameters; LoRA represents the change as two small matrices, mergeable with zero inference latency.</p>
+<p>⑧ QLoRA's 4-bit base lets one 48 GB GPU finetune a 65B model, at the cost of slower training.</p>
+<p>⑨ One base plus many patches: serving many customers costs two orders of magnitude less storage.</p>
+<p>⑩ Model merging (summing, layer stacking, concatenation) packs several skills into one model and avoids catastrophic forgetting.</p>
+</div>
+</div>
+<footer>Book Deep Read · reading this page ≈ getting the core of the chapter; for the full cases and extensions, go back to the book.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>

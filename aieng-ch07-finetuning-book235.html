@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering 第 7 章 · 微调：微调 vs RAG、显存账、LoRA/QLoRA 与模型合并 — 专业书籍精读 Book 235</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"姊妹站延伸";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">专业书籍精读 · AI Engineering · 第 7 章</p>
+<h1>微调：最后一招，而不是第一招</h1>
+<p class="sub">AI Engineering · Ch 7 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch07-finetuning-book235.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+<div class="mode mode-pop">
+<h2>这一章讲什么？</h2>
+<p>你用的 AI 写作助手，回复总是同一种语气、同一种格式；某家医院的 AI 能看懂满篇缩写的病历。它们背后，很多是把一个现成的大模型<strong>再专门训练一轮</strong>，这叫微调。这一章讲：什么时候值得这么做，怎么用一张显卡就做到，以及什么时候千万别做。</p>
+<h2>打个比方</h2>
+<p>现成的大模型像一个刚毕业的通才。你想让他按公司的规矩写报告，有两条路：一是每次交代任务时附一张详细的说明书，这是写提示；二是送他去参加<strong>岗前培训</strong>，让习惯长进他的脑子里，以后不用再交代，这就是微调。培训有效，但花钱、花时间，而且可能让他把以前会的东西忘掉一些。</p>
+<h2>旧世界为什么难</h2>
+<p>大模型的「脑子」由几十亿到上千亿个数字组成。完整地再训练一遍，不仅要放下这些数字，还要给每个数字配上好几本「草稿本」记录该往哪个方向改，所需的显存是只用模型时的好几倍，一般团队根本摆不下。</p>
+<h2>它是怎么做到的</h2>
+<p><strong>只改一小部分。</strong>研究发现，让模型学会一件新事，其实只需要很小的改动。于是不去动原来那几十亿个数字，而是在旁边加一块很薄的「补丁」，只训练补丁。就像不重写整本教材，只在书页边上贴便利贴。</p>
+<p><strong>把原书压缩着放。</strong>原来那几十亿个数字用更粗略的方式保存，就像把高清照片存成小一点的格式，占地方少了很多，细节损失却不大。两招一起用，一张普通的大显卡就能培训一个很大的模型。</p>
+<p><strong>一个模型，换着贴补丁。</strong>每块补丁很小，一个底座模型可以按需换上不同的补丁：这个客户用这块，那个任务用那块。几块补丁还能合并起来，让一个模型同时会几件事。</p>
+<h2>带来了什么 / 该怎么选</h2>
+<p>书的建议很明确：<strong>先把提示写好，缺知识就先接资料库，只有「模型知道该说什么、却说不成你要的样子」时才微调。</strong>知识靠查，习惯靠练。诚实的代价是：微调过的模型要你自己养着，等明年出了更强的新模型，这次培训可能就白做了。</p>
+<h2>一句话记住</h2>
+<div class="tl">
+<p><strong>缺知识就开卷，缺习惯才培训</strong>；培训也只贴便利贴，不重写整本书。</p>
+</div>
+<p class="switch-hint">想看微调与 RAG 的分界线、显存到底花在哪、LoRA 和 QLoRA 怎么省、多个模型怎么合并，以及超参数怎么起步？ <a data-mode="deep">→ 切到精读版</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>一句话</h2>
+<p class="lead">你以为微调是让模型「学会新知识」，其实它最擅长的是<strong>改变行为和格式</strong>：知识交给 RAG，形式交给微调。真正卡住微调的往往不是算法，而是<strong>显存</strong>，而这一章的主角 LoRA、QLoRA 和模型合并，都是在回答同一个问题：怎样只改极少的参数，就得到接近全量训练的效果。</p>
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>参数 / 权重（parameters / weights）</strong>：模型内部可以被训练改动的数字，模型的能力就存在它们里面。</li>
+<li><strong>反向传播（backpropagation）</strong>：训练时先算出输出错了多少，再倒着算出每个参数该往哪个方向、改多少。</li>
+<li><strong>梯度（gradient）</strong>：上一步算出的「每个参数该怎么改」，和参数一样多。</li>
+<li><strong>优化器（optimizer）</strong>：按梯度实际更新参数的规则；常用的 Adam 会为每个参数额外记两个历史统计量。</li>
+<li><strong>显存（GPU memory）</strong>：显卡上的内存，训练和推理时参数、中间结果都必须放在这里。</li>
+<li><strong>矩阵与秩（matrix / rank）</strong>：矩阵是一张数字表；秩粗略地说是这张表里真正独立的信息有几「维」。</li>
+<li><strong>灾难性遗忘（catastrophic forgetting）</strong>：模型学新任务后，旧任务的能力明显下降。</li>
+<li><strong>蒸馏（distillation）</strong>：用大模型的输出去训练一个小模型，让小模型模仿大模型。</li>
+</ul>
+</div>
+<h2>坐标</h2>
+<p>全书第 7 章，「调适」三部曲的最后一步：第 5 章改提示、第 6 章接外部知识和工具，都不动权重；这一章第一次<strong>改模型本身</strong>。第 8 章接着讲微调最缺的东西：数据。</p>
+<h2>这章要解决什么</h2>
+<p>提示和 RAG 有天花板：模型总不按你要的 JSON 格式输出、总学不会某种冷门 SQL 方言、语气总不像你的品牌，塞再多示例也只是好一点，而且每次请求都要为这些示例付 token 钱。微调把这些要求<strong>写进权重</strong>，是最彻底的调适。</p>
+<p>但它也最贵：要准备数据、懂训练、自己托管和监控模型。而且全量微调一个 130 亿参数的模型，光梯度和优化器状态就要再占约 78GB 显存（见下文），远超一张常见显卡。不解决显存问题，微调就只是大厂的特权；不想清楚该不该做，就会白花几周时间，换来一个下个月就被新底座超过的模型。</p>
+<h2>核心内容，讲透</h2>
+<h3>① 什么时候该微调，什么时候别碰</h3>
+<p><strong>微调（finetuning）</strong>是在已有模型上继续训练整个模型或其中一部分，使它适应特定任务，属于<strong>迁移学习（transfer learning）</strong>：把在海量数据上学到的能力搬到新任务上，因而只要少得多的数据。书列出几种形态：用领域原始文本做<strong>继续预训练</strong>（自监督，无需标注），用（指令, 回答）对做<strong>监督微调</strong>，用偏好数据做<strong>偏好微调</strong>，以及扩展上下文长度的<strong>长上下文微调</strong>。</p>
+<p><strong>该微调的理由</strong>：提升特定任务或领域的能力；稳定地遵守输出格式；减轻偏见；以及书最看重的一条，<strong>把大模型的能力蒸馏进小模型</strong>。微调过的小模型在单一任务上常能打败大得多的通用模型，推理还更便宜更快。</p>
+<p><strong>别微调的理由</strong>：在一个任务上变强，<strong>别的任务可能变差</strong>；前期投入高（数据、训练知识、自建推理服务、持续维护）；底座模型进步太快，你辛苦微调的版本可能很快被下一代通用模型追上。</p>
+<p>书给出最关键的分界线：先看失败属于哪一类。<strong>信息类失败</strong>（答错是因为不知道：缺私有数据、缺最新事实）用 RAG；<strong>行为类失败</strong>（知道但做不对：格式不合、语气不对、答非所问）用微调。俗话说<strong>「微调管形式，RAG 管事实」</strong>。书引的研究也显示，在注入新知识上，RAG 稳定胜过微调。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 640 250" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="f1" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"></path></marker></defs>
+<g fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"><rect height="46" rx="8" width="130" x="14" y="100"></rect><rect height="46" rx="8" width="120" x="170" y="100"></rect><rect height="46" rx="8" width="120" x="316" y="100"></rect></g>
+<g fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle"><text x="79" y="121">① 认真写提示</text><text x="230" y="121">② 加更多示例</text><text x="376" y="121">③ 接 RAG</text></g>
+<g fill="#b9c0ca" font-size="10.5" text-anchor="middle"><text x="79" y="138">按第 5 章的做法</text><text x="230" y="138">从几个到几十个</text><text x="376" y="138">先用关键词检索</text></g>
+<rect fill="rgba(91,157,249,0.12)" height="46" rx="8" stroke="#5b9df9" stroke-width="1.4" width="150" x="476" y="24"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="551" y="45">缺信息：加强 RAG</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="551" y="62">向量、混合检索、重排</text>
+<rect fill="rgba(155,108,245,0.18)" height="46" rx="8" stroke="#9b6cf5" stroke-width="1.8" width="150" x="476" y="176"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="551" y="197">行为不对：微调</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="551" y="214">格式、语气、任务能力</text>
+<g fill="none" marker-end="url(#f1)" stroke="#9b6cf5" stroke-width="1.4"><line x1="146" x2="168" y1="123" y2="123"></line><line x1="292" x2="314" y1="123" y2="123"></line><path d="M438,112 L474,56"></path><path d="M438,134 L474,190"></path></g>
+<text fill="#8fbaff" font-size="11" text-anchor="middle" x="551" y="122">两者都缺：RAG + 微调</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="230" y="200">每一步都先用评测判断失败类型</text>
+</svg>
+<figcaption>图 1 · 书建议的调适顺序：便宜的先做；到第 ③ 步后按失败类型分流，信息类加强检索，行为类才微调。</figcaption>
+</figure>
+<aside class="xref"><a href="https://hub.cissychen.com/super-individual/fine-tuning-day12.html" rel="noopener" target="_blank">超级个体 · Day 12 Fine-tuning vs Prompting</a> — 从个人和小团队的角度算清楚什么时候值得微调、什么时候继续写提示</aside>
+<h3>② 显存都花在哪：一笔可以手算的账</h3>
+<p>书强调，<strong>可训练参数的数量</strong>决定微调的显存开销。推理时只需放下权重：参数量 <code>N</code> 乘以每个参数的字节数 <code>M</code>，再加约 20% 给中间结果和缓存。130 亿参数、每个 2 字节，权重 26GB，推理约 31GB。</p>
+<p>训练要多放三样：<strong>梯度</strong>（每个可训练参数一个）、<strong>优化器状态</strong>（Adam 每个参数两个）、以及反向传播要用的<strong>激活值</strong>。同一个 130 亿模型全量微调，梯度加优化器状态是 <code>13B × 3 × 2 字节 = 78GB</code>，再加 26GB 权重和激活值，轻松超过 100GB。激活值常常比权重本身还大，可以用<strong>梯度检查点（gradient checkpointing）</strong>省下：不存中间结果，反向时重算一遍，用时间换显存。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">
+<g fill="#cdd3db" font-size="12" font-weight="700" text-anchor="end"><text x="118" y="46">推理</text><text x="118" y="106">全量微调</text><text x="118" y="166">LoRA 微调</text></g>
+<rect fill="rgba(91,157,249,0.35)" height="30" stroke="#5b9df9" width="104" x="128" y="26"></rect><rect fill="rgba(91,157,249,0.12)" height="30" stroke="#5b9df9" stroke-dasharray="3 2" width="21" x="232" y="26"></rect>
+<rect fill="rgba(91,157,249,0.35)" height="30" stroke="#5b9df9" width="104" x="128" y="86"></rect><rect fill="rgba(155,108,245,0.3)" height="30" stroke="#9b6cf5" width="104" x="232" y="86"></rect><rect fill="rgba(155,108,245,0.5)" height="30" stroke="#9b6cf5" width="208" x="336" y="86"></rect><rect fill="rgba(255,255,255,0.04)" height="30" stroke="#7c8593" stroke-dasharray="3 2" width="70" x="544" y="86"></rect>
+<rect fill="rgba(91,157,249,0.35)" height="30" stroke="#5b9df9" width="104" x="128" y="146"></rect><rect fill="rgba(155,108,245,0.5)" height="30" stroke="#9b6cf5" width="5" x="232" y="146"></rect><rect fill="rgba(255,255,255,0.04)" height="30" stroke="#7c8593" stroke-dasharray="3 2" width="40" x="237" y="146"></rect>
+<g fill="#e7ebf1" font-size="11" text-anchor="middle"><text x="180" y="45">权重 26GB</text><text x="180" y="105">权重 26GB</text><text x="284" y="105">梯度 26GB</text><text x="440" y="105">Adam 状态 52GB</text><text x="579" y="105">激活值</text><text x="180" y="165">权重 26GB</text></g>
+<text fill="#b9c0ca" font-size="11" x="262" y="45">约 +20% 缓存等，合计约 31GB</text>
+<text fill="#b9c0ca" font-size="11" x="286" y="165">补丁的梯度与状态极小，加少量激活值</text>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="370" y="205">以 130 亿参数、每个 2 字节为例；按比例示意，激活值随批大小与序列长度变化</text>
+</svg>
+<figcaption>图 2 · 同一个模型的三笔显存账：全量微调的大头不是权重，而是梯度和优化器状态；LoRA 只给极少参数配这些。</figcaption>
+</figure>
+<p>另一个旋钮是<strong>数值精度</strong>：FP32 每个数 4 字节，FP16 和 BF16 各 2 字节，INT8 1 字节，INT4 半字节。BF16 用更少的精度位换来和 FP32 一样的数值范围，不易溢出，成了训练主流。书提醒，加载模型时用错格式（比如按 FP16 加载为 BF16 训练的模型）会悄悄改变输出质量。<strong>量化（quantization）</strong>就是降精度：最常见的是训练完再量化（训练后量化），也可以在训练中模拟低精度（量化感知训练），或者大部分计算用低精度、关键部分保留高精度（<strong>混合精度训练</strong>）。</p>
+<h3>③ 参数高效微调：只训练 1% 也能接近全量</h3>
+<p>全量微调要为每个参数配梯度和优化器状态，于是出现<strong>参数高效微调（parameter-efficient finetuning, PEFT）</strong>：冻结原模型，只训练一小部分（新加的）参数。开山的是 Houlsby 等人 2019 年的<strong>适配器（adapter）</strong>：在每层插入小模块，在 GLUE 基准上只训练约 3% 的参数，效果就与全量微调相差不到 0.4%。缺点是多插了层，推理变慢。</p>
+<p>书把 PEFT 分两类。<strong>基于适配器的方法</strong>给模型加额外的可训练权重，代表是 LoRA，还有 BitFit、IA3 等；<strong>基于软提示的方法</strong>在输入前加一串可训练的向量，像一段只有模型看得懂、靠训练得到的「提示」，代表是前缀微调（prefix tuning）和提示微调（prompt tuning）。书观察到，实践中 LoRA 是绝对主流。</p>
+<h3>④ LoRA：把一次更新拆成两张瘦矩阵</h3>
+<p><strong>LoRA（low-rank adaptation，低秩适配）</strong>来自 2021 年微软的论文。直觉：模型里一个权重矩阵 <code>W</code> 可能有几千乘几千个数；微调要学的是它的<strong>改动量</strong>，而这个改动量的有效信息很少，可以用两张瘦长的小矩阵 <code>A</code>、<code>B</code> 相乘来近似，中间那条窄边就是<strong>秩</strong> <code>r</code>。训练时 <code>W</code> 冻结不动，只训练 <code>A</code> 和 <code>B</code>。</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewbox="0 0 640 246" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="f3" markerheight="7" markerwidth="7" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"></path></marker></defs>
+<rect fill="rgba(91,157,249,0.12)" height="40" rx="8" stroke="#5b9df9" stroke-width="1.4" width="90" x="14" y="95"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="59" y="120">输入</text>
+<rect fill="rgba(91,157,249,0.22)" height="120" rx="6" stroke="#5b9df9" stroke-width="1.4" width="120" x="170" y="18"></rect>
+<text fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle" x="230" y="72">原权重 W</text>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="230" y="92">冻结，不训练</text>
+<rect fill="rgba(155,108,245,0.25)" height="60" rx="4" stroke="#9b6cf5" stroke-width="1.8" width="16" x="190" y="156"></rect>
+<rect fill="rgba(155,108,245,0.25)" height="16" rx="4" stroke="#9b6cf5" stroke-width="1.8" width="60" x="228" y="178"></rect>
+<g fill="#c9b3fa" font-size="12" font-weight="700" text-anchor="middle"><text x="198" y="150">A</text><text x="258" y="172">B</text></g>
+<text fill="#b9c0ca" font-size="10.5" x="228" y="210">窄边 = 秩 r</text>
+<circle cx="420" cy="115" fill="rgba(155,108,245,0.18)" r="18" stroke="#9b6cf5" stroke-width="1.6"></circle>
+<text fill="#e7ebf1" font-size="16" font-weight="700" text-anchor="middle" x="420" y="121">+</text>
+<rect fill="rgba(91,157,249,0.12)" height="40" rx="8" stroke="#5b9df9" stroke-width="1.4" width="100" x="526" y="95"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="576" y="120">输出</text>
+<g fill="none" marker-end="url(#f3)" stroke="#9b6cf5" stroke-width="1.4"><path d="M106,108 L168,80"></path><path d="M106,122 L186,184"></path><path d="M292,78 L404,108"></path><path d="M290,186 L406,128"></path><line x1="207" x2="226" y1="186" y2="186"></line><line x1="440" x2="524" y1="115" y2="115"></line></g>
+<text fill="#7c8593" font-size="11" text-anchor="middle" x="320" y="238">只训练 A、B；上线前可把 A×B 加回 W，推理不多一步</text>
+</svg>
+<figcaption>图 3 · LoRA：原权重冻结，旁路两张小矩阵相乘得到「改动量」，与原输出相加。</figcaption>
+</figure>
+<p><strong>为什么行</strong>：书引的研究发现，预训练模型的「内在维度」很低，模型越大、预训练越充分，适应新任务所需的有效自由度越少。所以给每个矩阵配一个很小的秩，通常个位数到几十，就够了。论文报告：在 GPT-3 175B 上，LoRA 把可训练参数减少约一万倍、显存需求减到约三分之一，效果与全量微调相当。</p>
+<p><strong>怎么配</strong>：LoRA 可以挂在注意力的查询、键、值、输出投影以及前馈层上。原论文在固定参数预算下发现，挂在查询和值两个矩阵上性价比最高；也有实践发现挂得越全越好。秩不必大，再调一个缩放系数 <code>α</code> 控制补丁的力度。</p>
+<p><strong>怎么上线</strong>：一是把 <code>A×B</code> 加回 <code>W</code>，得到一个普通模型，推理零额外延迟；二是底座常驻、补丁分开存，请求来了按需挂上，略增一点延迟，但省下巨量存储。算笔账：7B 模型用 FP16 存约 14GB，一个补丁只有几十 MB；服务 100 个客户，全部合并要存约 1.4TB，分开存只要一份底座加 100 个小补丁，切换客户也只是换补丁。</p>
+<p><strong>QLoRA</strong>（2023）再进一步：把冻结的底座量化到 4 位（一种名为 NF4 的格式），配合在显存吃紧时把优化器状态挪到 CPU 内存的分页优化器，<strong>在一张 48GB 显卡上微调 650 亿参数的模型</strong>。代价是计算时要反复把 4 位数还原成高精度，训练更慢。</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/model-compression-day31.html" rel="noopener" target="_blank">AI/ML · Day 31 模型压缩</a> — 量化、剪枝与蒸馏的原理，以及 INT8 / INT4 在精度和速度上的真实代价</aside>
+<h3>⑤ 模型合并：几个微调模型拼成一个</h3>
+<p><strong>模型合并（model merging）</strong>把多个模型合成一个，常用来让一个模型同时具备几个分别微调出的能力。和「在一份混合数据上同时训多个任务」相比，它可以分头训练、事后组合；和「依次训多个任务」相比，它避开了后训的覆盖先训的、即灾难性遗忘。书还点到两个用途：端侧设备装不下多个模型时合成一个，以及<strong>联邦学习</strong>里各设备在本地数据上训练后合并。</p>
+<p>三类做法：<strong>求和</strong>，把几个模型的参数加权平均，或把「微调后减微调前」得到的<strong>任务向量</strong>加到底座上，另有 SLERP 等球面插值；合并前可先用 TIES、DARE 剪掉冗余的小改动，减少不同任务之间的互相干扰。<strong>层堆叠</strong>，从不同模型各取一些层叠成更深的模型，俗称 frankenmerging，通常还要再微调；同一思路也能把一个模型「升级」成混合专家（MoE）模型。<strong>拼接</strong>，把两个补丁直接并排，参数量相加、不省内存，书不推荐。</p>
+<h3>⑥ 微调实操：怎么选底座、怎么设超参</h3>
+<p>书给两条起步路径。<strong>递进路径</strong>：先用最便宜最快的模型跑通训练代码，再用中等模型验证数据和流程，最后用你能负担的最强模型冲效果。<strong>蒸馏路径</strong>：先用少量数据训一个够强的模型，用它生成更多训练数据，再拿这些数据训一个便宜的小模型上线。</p>
+<p>超参数里书点了四个：<strong>学习率</strong>（太大训练发散，太小学得慢，常见范围在 <code>1e-7</code> 到 <code>1e-3</code> 之间）；<strong>批大小</strong>（太小训练不稳，显存不够可用梯度累积凑大批）；<strong>训练轮数</strong>（小数据集需要更多轮，大数据集少几轮，盯住验证集损失防过拟合）；<strong>提示损失权重</strong>（训练时提示部分的 token 计入损失的比例，权重越低，模型越专注学回答而不是复述提示）。</p>
+<h2>关键权衡与选型</h2>
+<p class="tcap">表 1 · 失败属于哪类，就用哪招</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>手段</th><th>擅长</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>提示 + 示例</th><td>大多数任务起步；迭代最快</td><td>示例占上下文、每次计费；行为难以完全稳定</td></tr>
+<tr><th>RAG</th><td><strong>信息类失败</strong>：私有数据、最新事实、要出处</td><td>检索漏了就答错；多一套索引要维护</td></tr>
+<tr><th>微调</th><td><strong>行为类失败</strong>：格式、语气、冷门任务；蒸馏小模型降本</td><td>要数据和训练能力、自己托管；可能损伤其他能力；底座一升级就可能过时</td></tr>
+<tr><th>RAG + 微调</th><td>既缺知识又缺行为</td><td>两套成本叠加；要分开评测才知道是谁的问题</td></tr>
+</tbody></table></div>
+<p class="tcap">表 2 · 三种微调方式（以 130 亿参数、2 字节精度为例）</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>方式</th><th>训练显存</th><th>效果</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>全量微调</th><td>权重 26GB + 梯度与状态 78GB + 激活值</td><td>上限最高</td><td>多卡；每个任务一整份模型；遗忘风险最大</td></tr>
+<tr><th>LoRA</th><td>约等于权重 26GB + 激活值</td><td>多数任务接近全量</td><td>要调秩和挂哪些矩阵；分开挂载时略增延迟</td></tr>
+<tr><th>QLoRA</th><td>4 位底座约 7GB + 激活值</td><td>接近 LoRA</td><td>反复还原精度，<strong>训练更慢</strong></td></tr>
+</tbody></table></div>
+<p class="tcap">表 3 · 补丁怎么上线</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>方式</th><th>适合</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>合并进底座</th><td>只有一两个定制版本、对延迟敏感</td><td>每个版本存一整份模型</td></tr>
+<tr><th>底座 + 多补丁</th><td>多客户、多任务、端侧</td><td>推理时多一次计算；服务框架要支持按请求换补丁</td></tr>
+<tr><th>多模型合并</th><td>一个模型要兼几项能力、设备装不下多个</td><td>任务间可能互相干扰，需剪枝与评测</td></tr>
+</tbody></table></div>
+<h2>为什么重要 / 落到真实系统</h2>
+<p>Hugging Face 的 PEFT 库把 LoRA 等方法做成了几行配置，开源社区用一张显卡微调几十亿到几百亿参数的模型，靠的正是 LoRA 与 QLoRA。面试被问「客服机器人总答错公司政策，要不要微调」，标准答案是<strong>先判断失败类型</strong>：不知道政策是信息问题，上 RAG；知道但格式语气不对，才考虑微调。被问「给 100 个企业客户各做一个定制模型」，要答出<strong>共享底座 + 每客户一个 LoRA 补丁</strong>，并算出存储差两个数量级。</p>
+<div class="ev">
+<div class="evh">大厂实证 · 公开资料中的说法</div>
+<ul>
+<li><strong>Microsoft（2021）</strong>：与用 Adam 全量微调 GPT-3 175B 相比，LoRA 把可训练参数减少<strong>一万倍</strong>、显存需求减少<strong>三倍</strong>，且不像适配器那样增加推理延迟。<span class="src">Hu et al., <a href="https://arxiv.org/abs/2106.09685" rel="noopener" target="_blank">LoRA: Low-Rank Adaptation of Large Language Models</a>, 2021</span></li>
+<li><strong>华盛顿大学（2023）</strong>：QLoRA 能在<strong>单张 48GB 显卡</strong>上微调 650 亿参数模型；由此训出的 Guanaco 在 Vicuna 基准上达到 ChatGPT 水平的 99.3%，只用单卡训练 24 小时。<span class="src">Dettmers et al., <a href="https://arxiv.org/abs/2305.14314" rel="noopener" target="_blank">QLoRA: Efficient Finetuning of Quantized LLMs</a>, NeurIPS 2023</span></li>
+<li><strong>Apple（2024）</strong>：端侧约 30 亿参数的基础模型配一组 LoRA 适配器，挂在注意力矩阵、投影矩阵和前馈层上，按任务<strong>动态加载、缓存和切换</strong>；一个秩 16 的适配器通常只有几十 MB。<span class="src"><a href="https://machinelearning.apple.com/research/introducing-apple-foundation-models" rel="noopener" target="_blank">Introducing Apple's On-Device and Server Foundation Models</a>, Apple ML Research 2024</span></li>
+<li><strong>Grammarly 团队（2023）</strong>：为文本编辑任务指令微调的 CoEdIT，与公开的最大号指令模型相比效果相当，体积却<strong>小了近 60 倍</strong>，这正是「微调小模型胜过通用大模型」的例子。<span class="src">Raheja et al., <a href="https://arxiv.org/abs/2305.09857" rel="noopener" target="_blank">CoEdIT</a>, EMNLP Findings 2023</span></li>
+<li><strong>反面（2023）</strong>：在知识注入的对比实验中，RAG 无论对训练中见过的知识还是全新知识，都<strong>稳定胜过</strong>无监督微调，模型很难靠微调记住新事实。<span class="src">Ovadia et al., <a href="https://arxiv.org/abs/2312.05934" rel="noopener" target="_blank">Fine-Tuning or Retrieval?</a>, 2023</span></li>
+</ul>
+</div>
+<h2>易错点与争议</h2>
+<ul>
+<li><strong>「微调能教会模型新知识」</strong>：能塞进一点，但又贵又不可靠；事实类需求优先 RAG。</li>
+<li><strong>跳过提示直接微调</strong>：很多团队没把提示写好就去微调，结果提示一改好，差距就没了。先有提示基线，才知道微调值不值。</li>
+<li><strong>只看目标任务</strong>：微调会损伤其他能力，包括安全对齐。普林斯顿等的研究显示，只用 10 个恶意样本、花不到 0.2 美元微调 GPT-3.5 Turbo 就能破坏其安全护栏，用普通数据微调也会削弱。上线前要回归测试通用能力和安全性。</li>
+<li><strong>只算权重的显存</strong>：全量训练的大头是梯度和优化器状态，长序列下激活值也可能超过权重。</li>
+<li><strong>秩越大越好</strong>：LoRA 的秩加大收益很快饱和，挂在哪些矩阵上往往比秩更关键。</li>
+<li><strong>量化不要钱</strong>：低位底座省显存但训练更慢，精度格式加载错了还会悄悄降质。</li>
+<li><strong>时代局限</strong>：书写于 2024 年，之后底座模型和上下文继续变强，需要微调的场景在收窄；但「信息靠检索、行为靠微调」和「先算显存账」两条判断没有变。</li>
+</ul>
+<h2>要点</h2>
+<div class="tl">
+<p>① 微调是最后一招：先写好提示、加示例、接 RAG，按失败类型再决定。</p>
+<p>② 信息类失败用 RAG，行为类失败用微调：微调管形式，RAG 管事实。</p>
+<p>③ 最值得微调的场景之一是蒸馏：小模型专做一件事，常胜过大通用模型。</p>
+<p>④ 代价：可能损伤其他能力和安全性，要自己托管，底座升级后可能过时。</p>
+<p>⑤ 显存账：推理约为权重的 1.2 倍；全量训练还要梯度和 Adam 的两份状态，外加激活值。</p>
+<p>⑥ BF16 用精度换范围成为训练主流；量化以更少的位数换显存。</p>
+<p>⑦ PEFT 冻结底座、只训少量参数；LoRA 用两张小矩阵表示改动量，可合并、零推理延迟。</p>
+<p>⑧ QLoRA 用 4 位底座让单张 48GB 显卡能微调 650 亿参数模型，代价是训练更慢。</p>
+<p>⑨ 一个底座 + 多个补丁，服务多客户时存储差两个数量级。</p>
+<p>⑩ 模型合并（求和、层堆叠、拼接）把多项能力拼进一个模型，避开灾难性遗忘。</p>
+</div>
+</div>
+<footer>专业书籍精读 · 读完这页 ≈ 拿到这一章的核心；想要完整案例与延伸，再去翻原书。</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>
