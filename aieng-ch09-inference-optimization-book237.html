@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering 第 9 章 · 推理优化：Prefill 与 Decode 两种瓶颈、KV Cache、量化、投机解码与连续批处理 — 专业书籍精读 Book 237</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"姊妹站延伸";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">专业书籍精读 · AI Engineering · 第 9 章</p>
+<h1>推理优化：GPU 大多数时候不是在算，是在等</h1>
+<p class="sub">AI Engineering · Ch 9 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch09-inference-optimization-book237.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+<div class="mode mode-pop">
+<h2>这一章讲什么？</h2>
+<p>你在聊天机器人里敲下一个问题，几秒后答案一个字一个字地冒出来。背后那台服务器每回答一次都在花钱、花时间。这一章讲的是：<strong>怎么让同一个模型答得更快、更便宜</strong>，而且尽量不变笨。</p>
+<h2>先说个怪事</h2>
+<p>大家以为模型慢是因为「算不过来」。可实际上，模型往外吐字的时候，那块昂贵的芯片大部分时间是<strong>闲着的</strong>：它在等数据从存储里搬过来。真正卡脖子的不是脑子，是<strong>搬运</strong>。</p>
+<h2>旧世界为什么难</h2>
+<p>想象一个人写作文，每写一个字，都得把一整套百科全书从书架上搬到桌上翻一遍，再放回去。他翻书很快，搬书很慢。模型就是这样：每生成一个字，都要把它全部的「知识」从存储里读一遍。读题的时候倒还好，整道题可以一口气看完；可答题只能一个字接一个字地来，没法一口气写完。</p>
+<h2>它是怎么做到的</h2>
+<p><strong>记便签。</strong>已经读过的内容记成便签，下次直接看便签，不用从头重读。代价是便签越攒越多，桌子很快堆满。</p>
+<p><strong>用缩印本。</strong>把百科全书印成小一号的版本，搬起来轻得多，字稍微糊一点，大多数时候不影响阅读。</p>
+<p><strong>实习生打草稿。</strong>让一个手快的实习生先猜后面几个字，老师一次看完、对的留下、错的改掉。老师批一次就能定好几个字，比自己一个个写快。</p>
+<p><strong>公交车随上随下。</strong>以前像包车：一车人要等最后一个人办完事才一起走。现在像公交：谁到站谁下车，空位马上让新乘客上来，车一直是满的。</p>
+<p><strong>常用的开头先背熟。</strong>很多问题开头都带同一段长长的说明，那就把这段的「读后感」存起来，下一个人来直接复用。</p>
+<h2>带来了什么 / 该怎么选</h2>
+<p>先想清楚你在乎什么：聊天要的是<strong>第一个字出来得快</strong>；夜里批量处理一堆文件，要的是<strong>总量大、单价低</strong>，慢点无所谓。目标不同，招数也不同。诚实的代价是：几乎每一招都在拿一样东西换另一样，缩印会糊、草稿猜错就白干、车坐太满每个人到得都慢一点。</p>
+<h2>一句话记住</h2>
+<div class="tl">
+<p><strong>模型吐字慢，慢在搬书不在翻书</strong>：少搬、搬轻、一次多搬，就是推理优化的全部套路。</p>
+</div>
+<p class="switch-hint">想看 Prefill 与 Decode 为什么是两种瓶颈、TTFT / TPOT 怎么量、KV Cache 有多大、投机解码和连续批处理的机制，以及 vLLM、Orca、Character.AI 的真实数字？ <a data-mode="deep">→ 切到精读版</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>一句话</h2>
+<p class="lead">你以为大模型推理慢是因为算力不够，其实<strong>生成阶段的 GPU 大部分时间在等显存把权重搬过来</strong>。这一章把推理拆成两种性质完全不同的工作：一次读完提示的 <strong>Prefill</strong>（受算力限制）和一个个吐 token 的 <strong>Decode</strong>（受显存带宽限制），再从<strong>模型、硬件、服务</strong>三层给出对症的招数。</p>
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>推理（inference）</strong>：用训练好的模型回答请求的过程，与「训练」相对；上线后花钱最多的就是它。</li>
+<li><strong>token</strong>：模型读写文本的最小单位，大约是一个词或半个汉字；模型每次生成一个 token。</li>
+<li><strong>参数 / 权重（weights）</strong>：模型里存着的大量数字；70 亿参数用 16 位存储约占 14 GB。</li>
+<li><strong>显存与带宽（HBM, bandwidth）</strong>：GPU 自带的高速存储，以及每秒能从中读出多少字节。</li>
+<li><strong>FLOP/s</strong>：每秒能做多少次浮点运算，衡量芯片的算力。</li>
+<li><strong>批（batch）</strong>：把多个请求打包一起送进模型算，以摊薄成本。</li>
+<li><strong>延迟 / 吞吐（latency / throughput）</strong>：一个请求要等多久 / 单位时间能处理多少。</li>
+<li><strong>注意力（attention）</strong>：Transformer 里让每个 token「回头看」前面所有 token 的计算步骤。</li>
+</ul>
+</div>
+<h2>坐标</h2>
+<p>全书第 9 章。第 7、8 章讲怎么让模型<strong>更好</strong>（微调与数据），这一章讲怎么让它<strong>更快更便宜</strong>；第 10 章把这些拼成完整的生产架构。即使你只调用别人的 API，也值得读：你买的价格和延迟，就是供应商做完这一章的结果。</p>
+<h2>这章要解决什么</h2>
+<p>推理的成本和延迟决定一个 AI 产品能不能活：模型再聪明，首字等 10 秒、每次回答几毛钱，用户和财务都不会买单。而难点在于大模型本身就「重」：一个 700 亿参数的模型用 16 位存储约 140 GB，一张 80 GB 的 GPU 都装不下；一个 70 亿参数的模型约 14 GB，按 A100 约 2 TB/s 的显存带宽估算，<strong>光是把权重完整读一遍就要约 7 毫秒</strong>，单个请求每秒最多吐一百多个 token，算力却远没用满。</p>
+<p>书把优化分成三层：<strong>模型层</strong>（改模型本身，可能影响输出质量）、<strong>硬件层</strong>（换更合适的芯片）、<strong>服务层</strong>（改调度和资源分配，不动模型、不改输出）。不分清瓶颈就乱上招数，常见结局是花了钱、加了卡，延迟一点没降。</p>
+<h2>核心内容，讲透</h2>
+<h3>① 两种瓶颈：算不过来 vs 搬不过来</h3>
+<p>一个任务受哪种限制，看<strong>算术强度（arithmetic intensity）</strong>：每从显存读 1 字节，要做多少次运算。H100 这一级的卡，算力与带宽之比大约是每字节 300 次运算；任务的强度高于这个数就是<strong>计算受限（compute-bound）</strong>，低于它就是<strong>内存带宽受限（memory bandwidth-bound）</strong>，算力再多也只能干等。</p>
+<p><strong>Prefill</strong>：读入提示时，所有输入 token 可以<strong>并行</strong>处理，每读一份权重就能用在成百上千个 token 上，强度高，属于计算受限。<strong>Decode</strong>：生成时每一步只产出一个 token，却要把全部权重读一遍，每个权重只用来做一次乘加，强度约等于 1，属于带宽受限。</p>
+<figure>
+<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<line x1="30" y1="150" x2="615" y2="150" stroke="#7c8593" stroke-width="1" marker-end="url(#a1)"/>
+<text x="612" y="168" fill="#7c8593" font-size="10.5" text-anchor="end">时间</text>
+<rect x="40" y="60" width="170" height="80" rx="8" fill="rgba(91,157,249,0.22)" stroke="#5b9df9" stroke-width="1.6"/>
+<text x="125" y="88" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">Prefill</text>
+<text x="125" y="106" fill="#b9c0ca" font-size="10.5" text-anchor="middle">2000 个输入 token 并行</text>
+<text x="125" y="122" fill="#8fbaff" font-size="10.5" text-anchor="middle">计算受限</text>
+<g fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.3">
+<rect x="225" y="100" width="34" height="40" rx="5"/><rect x="267" y="100" width="34" height="40" rx="5"/><rect x="309" y="100" width="34" height="40" rx="5"/><rect x="351" y="100" width="34" height="40" rx="5"/><rect x="393" y="100" width="34" height="40" rx="5"/><rect x="435" y="100" width="34" height="40" rx="5"/><rect x="477" y="100" width="34" height="40" rx="5"/><rect x="519" y="100" width="34" height="40" rx="5"/></g>
+<g fill="#e7ebf1" font-size="10" text-anchor="middle"><text x="242" y="124">t1</text><text x="284" y="124">t2</text><text x="326" y="124">t3</text><text x="368" y="124">t4</text><text x="410" y="124">t5</text><text x="452" y="124">t6</text><text x="494" y="124">t7</text><text x="536" y="124">…</text></g>
+<text x="390" y="80" fill="#c9b3fa" font-size="12.5" font-weight="700" text-anchor="middle">Decode：一步一个 token</text>
+<text x="390" y="94" fill="#b9c0ca" font-size="10.5" text-anchor="middle">每步都把全部权重从显存读一遍 → 带宽受限</text>
+<line x1="40" y1="40" x2="222" y2="40" stroke="#5b9df9" stroke-width="1.2" marker-end="url(#a1)"/>
+<text x="130" y="32" fill="#8fbaff" font-size="11" text-anchor="middle">TTFT：首 token 时间</text>
+<line x1="225" y1="185" x2="301" y2="185" stroke="#9b6cf5" stroke-width="1.2"/><line x1="225" y1="179" x2="225" y2="191" stroke="#9b6cf5"/><line x1="259" y1="179" x2="259" y2="191" stroke="#9b6cf5"/>
+<text x="242" y="205" fill="#c9b3fa" font-size="11" text-anchor="start">TPOT：每个输出 token 的时间</text>
+</svg>
+<figcaption>图 1 · 一次请求的两段：Prefill 一口气读完提示，决定首 token 时间；Decode 逐个吐 token，每步时间决定流式输出有多顺。</figcaption>
+</figure>
+<p>这个区分是全章的钥匙：<strong>优化 Prefill 要省算力，优化 Decode 要省搬运</strong>。批处理之所以对 Decode 特别有效，就是因为读一份权重可以同时服务一批请求，强度随批大小成倍上升。</p>
+<h3>② 先会量：TTFT、TPOT、吞吐与利用率</h3>
+<p><strong>TTFT（time to first token）</strong>是从发出请求到看到第一个 token 的时间，主要由 Prefill 决定；<strong>TPOT（time per output token）</strong>是之后每个 token 的间隔。总延迟约为 <code>TTFT + TPOT × 输出长度</code>，也就是首字等多久，加上每字多久乘以字数。聊天更在意 TTFT，长文生成更在意 TPOT；而 Agent 内部的中间步骤用户看不到，只有总时长有意义。</p>
+<p><strong>吞吐</strong>常用每秒输出 token 数衡量，直接对应单位成本。但吞吐高不等于好用，书引入 <strong>goodput</strong>：每秒有多少请求<strong>同时满足延迟目标</strong>。吞吐翻倍而一半请求超时，goodput 反而可能下降。</p>
+<p>利用率也要量对。<code>nvidia-smi</code> 显示的「GPU 利用率」只表示这段时间里 GPU 有没有在干活，干得多满它不管，跑满 100% 也可能只用了一小部分算力。更有意义的是 <strong>MFU</strong>（实际算力占峰值算力的比例）和 <strong>MBU</strong>（实际带宽占峰值带宽的比例）：Prefill 看 MFU，Decode 看 MBU。</p>
+<p>另一个容易被忽视的选项是<strong>在线 vs 批量 API</strong>：不急的任务（离线打标、评测、生成合成数据）走批量接口，供应商可以把请求攒起来在空闲时算，通常约半价、在 24 小时内返回。</p>
+<h3>③ 模型层：让模型本身更轻、更会偷懒</h3>
+<p><strong>模型压缩</strong>：<strong>量化（quantization）</strong>把权重从 16 位降到 8 位或 4 位，70B 模型从约 140 GB 缩到约 35 GB，搬运量同比减少，是最常用、最容易上手的一招；<strong>蒸馏（distillation）</strong>训一个小模型模仿大模型；<strong>剪枝（pruning）</strong>删掉不重要的参数。代价都是可能掉一点质量，需要拿自己的评测验证。</p>
+<p><strong>绕开逐 token 生成</strong>：<strong>投机解码（speculative decoding）</strong>用一个小而快的「草稿模型」先猜后面几个 token，大模型<strong>一次前向</strong>同时检验它们，接受与自己判断一致的前缀，在第一个不一致处换成自己的 token。检验多个 token 的成本和生成一个差不多（Decode 本来就在等带宽），所以猜中越多越赚；而且在采用标准验证规则时，<strong>输出分布与大模型独自生成完全相同</strong>。</p>
+<figure>
+<svg viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<rect x="15" y="40" width="120" height="50" rx="8" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="75" y="62" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">草稿模型</text>
+<text x="75" y="79" fill="#b9c0ca" font-size="10.5" text-anchor="middle">小、快，连猜 4 个</text>
+<g font-size="12" text-anchor="middle" font-weight="700">
+<rect x="170" y="45" width="60" height="40" rx="6" fill="rgba(91,157,249,0.22)" stroke="#5b9df9"/><text x="200" y="70" fill="#e7ebf1">今天</text>
+<rect x="238" y="45" width="60" height="40" rx="6" fill="rgba(91,157,249,0.22)" stroke="#5b9df9"/><text x="268" y="70" fill="#e7ebf1">天气</text>
+<rect x="306" y="45" width="60" height="40" rx="6" fill="rgba(91,157,249,0.22)" stroke="#5b9df9"/><text x="336" y="70" fill="#e7ebf1">很</text>
+<rect x="374" y="45" width="60" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593" stroke-dasharray="4 3"/><text x="404" y="70" fill="#7c8593">热</text>
+<rect x="470" y="45" width="60" height="40" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/><text x="500" y="70" fill="#e7ebf1">晴朗</text>
+</g>
+<line x1="137" y1="65" x2="166" y2="65" stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a2)"/>
+<line x1="436" y1="65" x2="466" y2="65" stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a2)"/>
+<rect x="170" y="115" width="264" height="40" rx="8" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.6"/>
+<text x="302" y="139" fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle">大模型一次前向，并行检验 4 个</text>
+<g fill="#8fbaff" font-size="11" text-anchor="middle"><text x="200" y="104">✓</text><text x="268" y="104">✓</text><text x="336" y="104">✓</text></g>
+<text x="404" y="104" fill="#c9b3fa" font-size="11" text-anchor="middle">✗</text>
+<text x="545" y="110" fill="#c9b3fa" font-size="10.5" text-anchor="middle">大模型给的</text>
+<text x="545" y="124" fill="#c9b3fa" font-size="10.5" text-anchor="middle">替换 token</text>
+<text x="320" y="185" fill="#7c8593" font-size="11" text-anchor="middle">大模型一步定下 4 个 token（3 个接受 + 1 个自产），而不是 1 个</text>
+</svg>
+<figcaption>图 2 · 投机解码：草稿模型猜，大模型批改；猜错只损失草稿那一点算力。</figcaption>
+</figure>
+<p>同类思路还有：<strong>参考推理（inference with reference）</strong>，回答里大段照抄输入（如改代码、引用文档）时，直接从输入里复制候选 token 给大模型检验，连草稿模型都省了；<strong>并行解码</strong>（如 Medusa、Lookahead decoding），让模型一次预测后面多个位置再校验。</p>
+<p><strong>注意力与 KV Cache</strong>：每个新 token 都要和前面所有 token 做注意力计算，而前面 token 的「键 / 值」向量（K、V）每步都一样，于是缓存下来复用，这就是 <strong>KV Cache</strong>。它把重复计算变成了一块随上下文线性增长的显存：大小约为 <code>2 × 批大小 × 序列长度 × 层数 × 隐藏维度 × 每个数的字节数</code>，开头的 2 指 K 和 V 各一份。以 Llama 2 13B（40 层、隐藏维度 5120）为例，批大小 32、序列 2048、16 位存储，算下来约 <strong>54 GB</strong>，比模型权重（约 26 GB）还大一倍。</p>
+<figure>
+<svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<text x="20" y="30" fill="#8fbaff" font-size="12" font-weight="700">KV Cache（显存里）</text>
+<g fill="rgba(91,157,249,0.18)" stroke="#5b9df9" stroke-width="1.2">
+<rect x="20" y="42" width="44" height="30" rx="4"/><rect x="70" y="42" width="44" height="30" rx="4"/><rect x="120" y="42" width="44" height="30" rx="4"/><rect x="170" y="42" width="44" height="30" rx="4"/><rect x="220" y="42" width="44" height="30" rx="4"/>
+<rect x="20" y="78" width="44" height="30" rx="4"/><rect x="70" y="78" width="44" height="30" rx="4"/><rect x="120" y="78" width="44" height="30" rx="4"/><rect x="170" y="78" width="44" height="30" rx="4"/><rect x="220" y="78" width="44" height="30" rx="4"/></g>
+<g fill="#e7ebf1" font-size="10.5" text-anchor="middle"><text x="42" y="61">K1</text><text x="92" y="61">K2</text><text x="142" y="61">K3</text><text x="192" y="61">K4</text><text x="242" y="61">K5</text><text x="42" y="97">V1</text><text x="92" y="97">V2</text><text x="142" y="97">V3</text><text x="192" y="97">V4</text><text x="242" y="97">V5</text></g>
+<rect x="275" y="42" width="60" height="66" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8" stroke-dasharray="4 2"/>
+<text x="305" y="80" fill="#e7ebf1" font-size="10" text-anchor="middle">新 K/V</text>
+<rect x="420" y="50" width="200" height="50" rx="8" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.6"/>
+<text x="520" y="71" fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle">第 6 个 token</text>
+<text x="520" y="88" fill="#b9c0ca" font-size="10.5" text-anchor="middle">只算自己的 K/V，读缓存的 1–5</text>
+<line x1="418" y1="75" x2="340" y2="75" stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a3)"/>
+<text x="320" y="140" fill="#7c8593" font-size="11" text-anchor="middle">省掉重复计算，代价是缓存随「批大小 × 上下文长度」线性变大</text>
+<text x="320" y="158" fill="#7c8593" font-size="11" text-anchor="middle">MQA / GQA 让多个注意力头共用 K/V，直接把这块缩小数倍</text>
+</svg>
+<figcaption>图 3 · KV Cache：用显存换计算。长上下文、大批量时，它常常比模型本身还占地方。</figcaption>
+</figure>
+<p>于是有一批专门给 KV Cache 减肥的设计：<strong>多查询注意力（MQA）</strong>让所有注意力头共用一组 K/V，<strong>分组查询注意力（GQA）</strong>折中为几个头一组共用；<strong>局部窗口注意力</strong>只看最近若干 token；<strong>跨层注意力</strong>让相邻层共用 K/V。另一个方向是管好这块显存：vLLM 的 <strong>PagedAttention</strong> 借鉴操作系统的分页，把 KV Cache 切成小块按需分配，消掉了「为每个请求预留最大长度」带来的碎片浪费。</p>
+<p><strong>内核与编译器</strong>：<strong>内核（kernel）</strong>是在 GPU 上直接执行的底层计算代码。常见优化有向量化、并行化、循环分块、<strong>算子融合</strong>（把几步计算合成一步，省掉中间结果来回读写显存）。<strong>FlashAttention</strong> 是代表：把注意力计算切块放进片上高速缓存（SRAM）里做完，不把巨大的中间矩阵写回显存。torch.compile、XLA、TensorRT 这类编译器能把部分优化自动做掉。</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/inference-optimization-day9.html" target="_blank" rel="noopener">AI/ML · Day 9 推理优化</a> — 量化、KV Cache、投机解码与 FlashAttention 的原理再深一层</aside>
+<h3>④ 服务层：不动模型，改调度</h3>
+<p><strong>批处理（batching）</strong>：<strong>静态批</strong>攒满固定数量才发车；<strong>动态批</strong>攒满或到点就发车；<strong>连续批（continuous batching）</strong>按「每一步」调度，批里某个请求一结束就立刻补进新请求，不必等整批里最长的那个写完。这一思路来自 2022 年的 Orca，现已是 vLLM、TGI 等推理引擎的标配。</p>
+<figure>
+<svg viewBox="0 0 640 225" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="20" y="22" fill="#8fbaff" font-size="12" font-weight="700">静态批：等最长的写完才换下一批</text>
+<g stroke="#5b9df9" stroke-width="1.2">
+<rect x="20" y="32" width="120" height="16" rx="3" fill="rgba(91,157,249,0.25)"/><rect x="140" y="32" width="180" height="16" rx="3" fill="rgba(255,255,255,0.03)" stroke-dasharray="3 2"/>
+<rect x="20" y="52" width="300" height="16" rx="3" fill="rgba(91,157,249,0.25)"/>
+<rect x="20" y="72" width="60" height="16" rx="3" fill="rgba(91,157,249,0.25)"/><rect x="80" y="72" width="240" height="16" rx="3" fill="rgba(255,255,255,0.03)" stroke-dasharray="3 2"/></g>
+<text x="420" y="64" fill="#7c8593" font-size="10.5" text-anchor="middle">虚线 = 空等的槽位</text>
+<text x="20" y="120" fill="#c9b3fa" font-size="12" font-weight="700">连续批：谁写完谁下车，新请求马上补位</text>
+<g stroke="#9b6cf5" stroke-width="1.2">
+<rect x="20" y="130" width="120" height="16" rx="3" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/><rect x="140" y="130" width="150" height="16" rx="3" fill="rgba(155,108,245,0.3)"/>
+<rect x="20" y="150" width="300" height="16" rx="3" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/>
+<rect x="20" y="170" width="60" height="16" rx="3" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/><rect x="80" y="170" width="110" height="16" rx="3" fill="rgba(155,108,245,0.3)"/><rect x="190" y="170" width="130" height="16" rx="3" fill="rgba(155,108,245,0.3)"/></g>
+<text x="420" y="162" fill="#7c8593" font-size="10.5" text-anchor="middle">紫块 = 中途补进来的新请求</text>
+<line x1="20" y1="200" x2="330" y2="200" stroke="#7c8593" stroke-width="1"/>
+<text x="330" y="216" fill="#7c8593" font-size="10" text-anchor="end">时间（生成步）→</text>
+</svg>
+<figcaption>图 4 · 输出长短不一时，静态批让短请求陪跑；连续批按步调度，让 GPU 的每个槽位一直有活干。</figcaption>
+</figure>
+<p><strong>拆开 Prefill 与 Decode</strong>：两者抢同一批 GPU 时互相干扰，一个长提示的 Prefill 会卡住其他请求的 Decode，让正在流式输出的回答突然顿一下。把它们放到<strong>不同机器</strong>上，各自按瓶颈配置，再把 KV Cache 传过去，通信成本通常划得来。</p>
+<p><strong>提示缓存（prompt caching）</strong>：很多请求共享同一段前缀（长系统提示、同一份文档、多轮对话的历史），把这段前缀算好的 KV Cache 存起来，下次直接复用，省掉重复的 Prefill。前缀越长、复用越多越划算，代价是缓存要占存储，供应商通常对写入缓存另收费。</p>
+<p><strong>并行（parallelism）</strong>：<strong>副本并行</strong>是多部署几份同样的模型，最简单；模型一张卡装不下时用<strong>模型并行</strong>：<strong>张量并行</strong>把一层的矩阵切开分给多张卡同时算，能降延迟但卡间通信频繁；<strong>流水线并行</strong>把不同层放到不同卡上像流水线一样传递，提升吞吐却会增加单请求延迟，延迟敏感的场景常避开。长上下文还有<strong>上下文并行</strong>和<strong>序列并行</strong>。</p>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/llm-serving-day32.html" target="_blank" rel="noopener">System Design · Day 32 LLM 服务架构</a> — 连续批、Prefill/Decode 分离与多卡部署放进一套完整服务里怎么设计</aside>
+<h2>关键权衡与选型</h2>
+<p class="tcap">表 1 · 先看瓶颈，再选招数</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>招数</th><th>主要改善</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>量化</th><td>显存占用、Decode 速度；一张卡能放下更大模型</td><td>位数越低越可能掉质量，<strong>必须自测</strong></td></tr>
+<tr><th>投机解码</th><td>TPOT（单请求吐字速度）</td><td>多一个草稿模型；猜中率低时收益很小</td></tr>
+<tr><th>KV Cache 瘦身（GQA 等）</th><td>长上下文、大批量下的显存</td><td>多为架构选择，要在训练时定，事后改不了</td></tr>
+<tr><th>连续批</th><td>吞吐、单位成本</td><td>批越大单请求 TPOT 越慢</td></tr>
+<tr><th>Prefill / Decode 分离</th><td>TTFT 与 TPOT 互不干扰，goodput</td><td>多一套机器与 KV Cache 传输</td></tr>
+<tr><th>提示缓存</th><td>长共享前缀的 TTFT 与成本</td><td>只对重复前缀有效；缓存占存储</td></tr>
+<tr><th>批量 API</th><td>单价（通常约半价）</td><td>最长等一天，只适合离线任务</td></tr>
+</tbody></table></div>
+<p class="tcap">表 2 · 延迟和吞吐，往哪边偏</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>场景</th><th>优先指标</th><th>倾向</th></tr></thead>
+<tbody>
+<tr><th>聊天、编码助手</th><td>TTFT、TPOT</td><td>小批、提示缓存、投机解码；宁可单价高一点</td></tr>
+<tr><th>Agent 多步链路</th><td>总延迟</td><td>每步都压 TPOT；步数一多，单步慢一点就会被放大</td></tr>
+<tr><th>离线批处理（打标、评测）</th><td>吞吐、单价</td><td>大批、批量 API、量化；延迟几乎不重要</td></tr>
+</tbody></table></div>
+<p class="tcap">表 3 · 多卡怎么切</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>方式</th><th>适合</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>副本并行</th><td>模型一张卡放得下，要扛更多请求</td><td>每份都占满整套显存</td></tr>
+<tr><th>张量并行</th><td>模型放不下，又要低延迟</td><td>卡间通信频繁，需要高速互联</td></tr>
+<tr><th>流水线并行</th><td>超大模型、追求吞吐</td><td>单请求延迟增加，延迟敏感场景常避开</td></tr>
+</tbody></table></div>
+<h2>为什么重要 / 落到真实系统</h2>
+<p>面试被问「LLM 服务太慢怎么办」，先反问<strong>慢在哪</strong>：首字慢就查 Prefill（提示太长？缺提示缓存？被别的请求挤占？），吐字慢就查 Decode（带宽、批太大、模型太大能否量化或投机解码）。被问「GPU 利用率 100% 为什么还慢」，答 <code>nvidia-smi</code> 只说明 GPU 一直有活，不说明算力或带宽用满，要看 MFU / MBU。</p>
+<div class="ev">
+<div class="evh">大厂实证 · 公开资料中的说法</div>
+<ul>
+<li><strong>Seoul National University 等（2022）</strong>：Orca 按迭代而非按请求调度，在 GPT-3 175B 上，相同延迟下吞吐比 NVIDIA FasterTransformer 高 <strong>36.9 倍</strong>。<span class="src">Yu et al., <a href="https://www.usenix.org/conference/osdi22/presentation/yu" target="_blank" rel="noopener">Orca</a>, OSDI 2022</span></li>
+<li><strong>UC Berkeley 等（2023）</strong>：KV Cache 显存会被碎片和重复拷贝「显著浪费」；PagedAttention 做到接近零浪费，相同延迟下吞吐提升 <strong>2–4 倍</strong>。<span class="src">Kwon et al., <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">Efficient Memory Management for LLM Serving with PagedAttention</a>, SOSP 2023</span></li>
+<li><strong>Google（2023）</strong>：投机解码在 T5-XXL 上比标准实现快 <strong>2–3 倍</strong>，且输出完全相同。<span class="src">Leviathan et al., <a href="https://arxiv.org/abs/2211.17192" target="_blank" rel="noopener">Fast Inference from Transformers via Speculative Decoding</a>, ICML 2023</span></li>
+<li><strong>Google（2023）</strong>：GQA 的质量接近多头注意力，速度与 MQA 相当。<span class="src">Ainslie et al., <a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener">GQA</a>, EMNLP 2023</span></li>
+<li><strong>北京大学等（2024）</strong>：DistServe 把 Prefill 与 Decode 放到不同 GPU，比当时最好的系统多服务 <strong>7.4 倍</strong>请求，或把延迟目标收紧 12.6 倍。<span class="src">Zhong et al., <a href="https://arxiv.org/abs/2401.09670" target="_blank" rel="noopener">DistServe</a>, OSDI 2024</span></li>
+<li><strong>Anthropic（2024）</strong>：提示缓存对长提示最多降低 <strong>90%</strong> 成本、<strong>85%</strong> 延迟；以 10 万 token 的书为前缀对话，延迟降 79%。<span class="src"><a href="https://claude.com/blog/prompt-caching" target="_blank" rel="noopener">Prompt caching with Claude</a>, Anthropic 官方博客</span></li>
+<li><strong>Character.AI（2024）</strong>：每秒约 2 万次查询，自 2022 年上线以来服务成本至少降到原来的 <strong>1/33</strong>，归功于 Transformer 架构改进、KV Cache 与「跨轮次缓存」。<span class="src"><a href="https://blog.character.ai/optimizing-ai-inference-at-character-ai/" target="_blank" rel="noopener">Optimizing AI Inference at Character.AI</a>, 2024</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/super-individual/cost-eng-day16.html" target="_blank" rel="noopener">超级个体 · Day 16 Cost Engineering</a> — 站在调用方，用缓存、路由与批量接口把 API 账单压下来</aside>
+<h2>易错点与争议</h2>
+<ul>
+<li><strong>「加卡就能降延迟」</strong>：副本并行只提吞吐，单个请求的 TPOT 不变；要降单请求延迟得靠张量并行、量化或投机解码。</li>
+<li><strong>只盯一个延迟数</strong>：TTFT 和 TPOT 由不同阶段决定，对应不同招数；还要看百分位而不是平均，长提示请求常常拖出长尾。</li>
+<li><strong>吞吐越高越好</strong>：批开太大，吞吐上去了，每个请求都在变慢、超时变多，goodput 反而下降。</li>
+<li><strong>量化「无损」</strong>：在通用基准上看不出差别，不等于在你的任务上没差别；4 位以下尤其要在自己的评测集上验证。</li>
+<li><strong>投机解码总是更快</strong>：猜中率取决于草稿模型与任务；创意写作猜中率低，收益可能被草稿开销吃掉，大批量下收益也会缩小。</li>
+<li><strong>时代局限</strong>：书写于 2024 年，具体硬件型号和吞吐数字更新很快；但「先判断是算力还是带宽受限」这套分析方法不会过时。</li>
+</ul>
+<h2>要点</h2>
+<div class="tl">
+<p>① 推理分两段：Prefill 并行读提示、受算力限制；Decode 逐个吐 token、受显存带宽限制。</p>
+<p>② 判断瓶颈看算术强度：每读 1 字节做多少运算；Decode 约为 1，远低于 GPU 能承受的数百。</p>
+<p>③ 指标要分开量：TTFT 管首字，TPOT 管吐字，goodput 管「达标的吞吐」；利用率看 MFU / MBU，别信 <code>nvidia-smi</code>。</p>
+<p>④ 模型层：量化最常用，蒸馏、剪枝次之；投机解码用小模型打草稿、大模型批改，输出不变。</p>
+<p>⑤ KV Cache 用显存换计算，长上下文大批量下比模型还大；MQA / GQA、PagedAttention 给它减肥。</p>
+<p>⑥ 服务层：连续批让槽位不空等，Prefill / Decode 分离防互相干扰，提示缓存复用共享前缀。</p>
+<p>⑦ 并行：副本扛量、张量降延迟、流水线提吞吐；加副本不会让单个请求变快。</p>
+<p>⑧ 先定目标（交互低延迟 vs 离线低单价），再按瓶颈选招；每一招都有代价，要用自己的评测验证。</p>
+</div>
+</div>
+<footer>专业书籍精读 · 读完这页 ≈ 拿到这一章的核心；想要完整案例与延伸，再去翻原书。</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>

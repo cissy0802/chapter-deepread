@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>AI Engineering Chapter 9 · Inference Optimization: prefill vs decode bottlenecks, KV cache, quantization, speculative decoding and continuous batching — Book Deep Read 237</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · AI Engineering · Chapter 9</p>
+<h1>Inference Optimization: most of the time the GPU is not computing, it is waiting</h1>
+<p class="sub">AI Engineering · Ch 9 · Chip Huyen · 2025</p>
+<p class="langbar"><a href="aieng-ch09-inference-optimization-book237.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Simple</button>
+<button data-mode="deep">Deep read</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>You type a question into a chatbot, and a few seconds later the answer trickles out word by word. Every one of those answers costs the server time and money. This chapter is about <strong>making the same model answer faster and cheaper</strong>, without making it dumber.</p>
+<h2>A strange fact first</h2>
+<p>Everyone assumes a model is slow because it "can't think fast enough". In reality, while the model is writing out its answer, that expensive chip is <strong>idle most of the time</strong>: it is waiting for data to arrive from storage. The bottleneck is not the brain. It is the <strong>hauling</strong>.</p>
+<h2>Why the old world was hard</h2>
+<p>Picture someone writing an essay who, for every single word, has to carry a whole encyclopedia set from the shelf to the desk, flip through it, and put it back. Flipping is fast; carrying is slow. A model works the same way: to produce each word it has to read all of its "knowledge" out of storage once. Reading the question is fine, since it can take in the whole question at a glance. But the answer can only come one word after another.</p>
+<h2>How it works</h2>
+<p><strong>Keep sticky notes.</strong> Write down what you have already read, so next time you glance at the note instead of rereading. The catch: the notes pile up and soon cover the desk.</p>
+<p><strong>Use a pocket edition.</strong> Print the encyclopedia in a smaller format. It is much lighter to carry; the print is a bit blurrier, which rarely matters.</p>
+<p><strong>Let an intern draft.</strong> A quick intern guesses the next few words; the teacher reads them all at once, keeps the right ones, fixes the first wrong one. One review settles several words, faster than the teacher writing each alone.</p>
+<p><strong>Run a city bus, not a charter.</strong> A charter waits until the last passenger is done before anyone moves on. A bus lets people off at their stop and fills the empty seat right away, so it always runs full.</p>
+<p><strong>Memorize the common opening.</strong> Many requests start with the same long block of instructions. Save the "reading notes" for that block once and reuse them for the next person.</p>
+<h2>What it brings / how to choose</h2>
+<p>First decide what you care about. A chat app needs <strong>the first word to appear fast</strong>; a night job crunching a pile of files needs <strong>high volume at a low price</strong> and does not mind waiting. Different goals, different tricks. The honest cost: almost every trick trades one thing for another. The pocket edition blurs, a wrong draft is wasted effort, and a packed bus gets everyone there a little later.</p>
+<h2>One line to remember</h2>
+<div class="tl">
+<p><strong>A model writes slowly because of carrying books, not reading them</strong>: carry less, carry lighter, carry for many at once. That is the whole playbook.</p>
+</div>
+<p class="switch-hint">Want to see why prefill and decode are two different bottlenecks, how TTFT and TPOT are measured, how big the KV cache gets, how speculative decoding and continuous batching work, and the real numbers from vLLM, Orca and Character.AI? <a data-mode="deep">→ Switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">You think LLM inference is slow because there is not enough compute; in fact, <strong>during generation the GPU spends most of its time waiting for weights to stream in from memory</strong>. The chapter splits inference into two jobs of completely different character: <strong>prefill</strong>, which reads the prompt in one go (compute-bound), and <strong>decode</strong>, which emits tokens one at a time (memory bandwidth-bound). It then offers targeted fixes at three levels: <strong>model, hardware and service</strong>.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Inference</strong>: using a trained model to answer requests, as opposed to training it; in production it is where most of the money goes.</li>
+<li><strong>Token</strong>: the smallest unit of text a model reads or writes, roughly a word piece; the model generates one token at a time.</li>
+<li><strong>Parameters / weights</strong>: the numbers stored inside the model; 7 billion parameters at 16 bits take about 14 GB.</li>
+<li><strong>HBM and bandwidth</strong>: the GPU's own high-speed memory, and how many bytes per second can be read from it.</li>
+<li><strong>FLOP/s</strong>: floating-point operations per second, a measure of a chip's compute.</li>
+<li><strong>Batch</strong>: several requests packed together and sent through the model at once to share the cost.</li>
+<li><strong>Latency / throughput</strong>: how long one request waits / how much work gets done per unit of time.</li>
+<li><strong>Attention</strong>: the Transformer step that lets each token "look back" at all the tokens before it.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 9 of the book. Chapters 7 and 8 are about making the model <strong>better</strong> (finetuning and data); this one is about making it <strong>faster and cheaper</strong>; Chapter 10 assembles everything into a production architecture. It is worth reading even if you only call someone else's API: the price and latency you pay are the result of your provider doing this chapter.</p>
+<h2>What problem this chapter solves</h2>
+<p>Inference cost and latency decide whether an AI product survives: however smart the model, a 10-second wait for the first word or a high price per answer will lose both users and the finance team. The difficulty is that large models are heavy by nature. A 70-billion-parameter model at 16 bits is about 140 GB and does not fit on a single 80 GB GPU. A 7B model is about 14 GB; at an A100's roughly 2 TB/s of memory bandwidth, <strong>just reading the weights once takes about 7 ms</strong>, so a single request tops out at a bit over a hundred tokens per second while most of the compute sits unused.</p>
+<p>The book sorts optimizations into three levels: <strong>model</strong> (change the model itself, which may affect output quality), <strong>hardware</strong> (pick better-suited chips), and <strong>service</strong> (change scheduling and resource allocation without touching the model or its outputs). Throw fixes at the problem without knowing the bottleneck, and the usual outcome is more money, more GPUs, and no lower latency.</p>
+<h2>Core ideas, explained</h2>
+<h3>① Two bottlenecks: can't compute fast enough vs can't move data fast enough</h3>
+<p>Which limit a workload hits depends on its <strong>arithmetic intensity</strong>: how many operations it performs per byte read from memory. On an H100-class card, the ratio of compute to bandwidth is roughly 300 operations per byte. A workload above that is <strong>compute-bound</strong>; below it, it is <strong>memory bandwidth-bound</strong>, and extra compute just waits.</p>
+<p><strong>Prefill</strong>: when reading the prompt, all input tokens can be processed <strong>in parallel</strong>, so every weight read is reused across hundreds or thousands of tokens. Intensity is high; it is compute-bound. <strong>Decode</strong>: each generation step produces just one token yet must read every weight, and each weight is used for a single multiply-add. Intensity is about 1; it is bandwidth-bound.</p>
+<figure>
+<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<line x1="30" y1="150" x2="615" y2="150" stroke="#7c8593" stroke-width="1" marker-end="url(#a1)"/>
+<text x="612" y="168" fill="#7c8593" font-size="10.5" text-anchor="end">time</text>
+<rect x="40" y="60" width="170" height="80" rx="8" fill="rgba(91,157,249,0.22)" stroke="#5b9df9" stroke-width="1.6"/>
+<text x="125" y="88" fill="#e7ebf1" font-size="13" font-weight="700" text-anchor="middle">Prefill</text>
+<text x="125" y="106" fill="#b9c0ca" font-size="10.5" text-anchor="middle">2,000 input tokens in parallel</text>
+<text x="125" y="122" fill="#8fbaff" font-size="10.5" text-anchor="middle">compute-bound</text>
+<g fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.3">
+<rect x="225" y="100" width="34" height="40" rx="5"/><rect x="267" y="100" width="34" height="40" rx="5"/><rect x="309" y="100" width="34" height="40" rx="5"/><rect x="351" y="100" width="34" height="40" rx="5"/><rect x="393" y="100" width="34" height="40" rx="5"/><rect x="435" y="100" width="34" height="40" rx="5"/><rect x="477" y="100" width="34" height="40" rx="5"/><rect x="519" y="100" width="34" height="40" rx="5"/></g>
+<g fill="#e7ebf1" font-size="10" text-anchor="middle"><text x="242" y="124">t1</text><text x="284" y="124">t2</text><text x="326" y="124">t3</text><text x="368" y="124">t4</text><text x="410" y="124">t5</text><text x="452" y="124">t6</text><text x="494" y="124">t7</text><text x="536" y="124">…</text></g>
+<text x="390" y="80" fill="#c9b3fa" font-size="12.5" font-weight="700" text-anchor="middle">Decode: one token per step</text>
+<text x="390" y="94" fill="#b9c0ca" font-size="10.5" text-anchor="middle">every step reads all weights from memory → bandwidth-bound</text>
+<line x1="40" y1="40" x2="222" y2="40" stroke="#5b9df9" stroke-width="1.2" marker-end="url(#a1)"/>
+<text x="130" y="32" fill="#8fbaff" font-size="11" text-anchor="middle">TTFT: time to first token</text>
+<line x1="225" y1="185" x2="301" y2="185" stroke="#9b6cf5" stroke-width="1.2"/><line x1="225" y1="179" x2="225" y2="191" stroke="#9b6cf5"/><line x1="259" y1="179" x2="259" y2="191" stroke="#9b6cf5"/>
+<text x="225" y="205" fill="#c9b3fa" font-size="11" text-anchor="start">TPOT: time per output token</text>
+</svg>
+<figcaption>Figure 1 · The two phases of one request: prefill reads the prompt at once and sets the time to first token; decode emits tokens one by one, and the step time decides how smooth the stream feels.</figcaption>
+</figure>
+<p>This distinction is the key to the whole chapter: <strong>to speed up prefill, save compute; to speed up decode, save data movement</strong>. Batching helps decode so much precisely because one read of the weights can serve a whole batch of requests, multiplying intensity by the batch size.</p>
+<h3>② Measure first: TTFT, TPOT, throughput and utilization</h3>
+<p><strong>TTFT (time to first token)</strong> is the time from sending a request to seeing the first token, driven mainly by prefill. <strong>TPOT (time per output token)</strong> is the gap between each token after that. Total latency is roughly <code>TTFT + TPOT × output length</code>: the wait for the first word, plus the time per word times the number of words. Chat cares most about TTFT, long-form generation about TPOT, and the internal steps of an agent, which users never see, only about total time.</p>
+<p><strong>Throughput</strong> is usually measured in output tokens per second and maps directly to unit cost. But high throughput is not the same as usable service, so the book introduces <strong>goodput</strong>: how many requests per second <strong>also meet the latency target</strong>. Double the throughput while half the requests time out, and goodput can actually fall.</p>
+<p>Utilization has to be measured correctly too. The "GPU utilization" shown by <code>nvidia-smi</code> only says whether the GPU was busy during a period, not how fully; it can read 100% while using a small slice of the compute. More meaningful are <strong>MFU</strong> (achieved compute as a share of peak) and <strong>MBU</strong> (achieved bandwidth as a share of peak): watch MFU for prefill and MBU for decode.</p>
+<p>An often-overlooked option is <strong>online vs batch APIs</strong>: non-urgent work (offline labeling, evaluation, synthetic data generation) can go through a batch endpoint, letting the provider queue requests and run them in idle time, typically at about half price with results within 24 hours.</p>
+<h3>③ Model level: make the model lighter and lazier</h3>
+<p><strong>Model compression</strong>: <strong>quantization</strong> stores weights in 8 or 4 bits instead of 16, shrinking a 70B model from about 140 GB to about 35 GB and cutting data movement in proportion; it is the most common and easiest technique. <strong>Distillation</strong> trains a small model to imitate a large one; <strong>pruning</strong> removes unimportant parameters. All of them can cost some quality, which you must check on your own evals.</p>
+<p><strong>Getting around token-by-token generation</strong>: <strong>speculative decoding</strong> lets a small, fast <strong>draft model</strong> guess the next few tokens, and the large model checks all of them in <strong>one forward pass</strong>, accepting the prefix it agrees with and substituting its own token at the first disagreement. Checking several tokens costs about the same as generating one (decode is waiting on bandwidth anyway), so every correct guess is profit; and with the standard verification rule, <strong>the output distribution is exactly the same as the large model generating alone</strong>.</p>
+<figure>
+<svg viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<rect x="15" y="40" width="120" height="50" rx="8" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="75" y="62" fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">Draft model</text>
+<text x="75" y="79" fill="#b9c0ca" font-size="10.5" text-anchor="middle">small, fast, guesses 4</text>
+<g font-size="12" text-anchor="middle" font-weight="700">
+<rect x="170" y="45" width="60" height="40" rx="6" fill="rgba(91,157,249,0.22)" stroke="#5b9df9"/><text x="200" y="70" fill="#e7ebf1">the</text>
+<rect x="238" y="45" width="60" height="40" rx="6" fill="rgba(91,157,249,0.22)" stroke="#5b9df9"/><text x="268" y="70" fill="#e7ebf1">sky</text>
+<rect x="306" y="45" width="60" height="40" rx="6" fill="rgba(91,157,249,0.22)" stroke="#5b9df9"/><text x="336" y="70" fill="#e7ebf1">is</text>
+<rect x="374" y="45" width="60" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593" stroke-dasharray="4 3"/><text x="404" y="70" fill="#7c8593">hot</text>
+<rect x="470" y="45" width="60" height="40" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/><text x="500" y="70" fill="#e7ebf1">clear</text>
+</g>
+<line x1="137" y1="65" x2="166" y2="65" stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a2)"/>
+<line x1="436" y1="65" x2="466" y2="65" stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a2)"/>
+<rect x="170" y="115" width="264" height="40" rx="8" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.6"/>
+<text x="302" y="139" fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle">Large model: one pass checks all 4</text>
+<g fill="#8fbaff" font-size="11" text-anchor="middle"><text x="200" y="104">✓</text><text x="268" y="104">✓</text><text x="336" y="104">✓</text></g>
+<text x="404" y="104" fill="#c9b3fa" font-size="11" text-anchor="middle">✗</text>
+<text x="545" y="110" fill="#c9b3fa" font-size="10.5" text-anchor="middle">replacement</text>
+<text x="545" y="124" fill="#c9b3fa" font-size="10.5" text-anchor="middle">from large model</text>
+<text x="320" y="185" fill="#7c8593" font-size="11" text-anchor="middle">One large-model step settles 4 tokens (3 accepted + 1 its own) instead of 1</text>
+</svg>
+<figcaption>Figure 2 · Speculative decoding: the draft model guesses, the large model grades; a wrong guess wastes only the draft's small compute.</figcaption>
+</figure>
+<p>Related ideas: <strong>inference with reference</strong>, for answers that copy large spans of the input (editing code, quoting documents), proposes candidate tokens straight from the input for the large model to verify, with no draft model at all; <strong>parallel decoding</strong> (e.g. Medusa, Lookahead decoding) has the model predict several future positions at once and then verifies them.</p>
+<p><strong>Attention and the KV cache</strong>: each new token must attend to all previous tokens, and the earlier tokens' key and value vectors (K, V) are the same at every step, so they are cached and reused. That is the <strong>KV cache</strong>. It turns repeated computation into a block of memory that grows linearly with context: roughly <code>2 × batch size × sequence length × layers × hidden size × bytes per number</code>, where the leading 2 is one copy for K and one for V. For Llama 2 13B (40 layers, hidden size 5120) with batch size 32, sequence length 2048 and 16-bit storage, that comes to about <strong>54 GB</strong>, twice the model weights (about 26 GB).</p>
+<figure>
+<svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<text x="20" y="30" fill="#8fbaff" font-size="12" font-weight="700">KV cache (in GPU memory)</text>
+<g fill="rgba(91,157,249,0.18)" stroke="#5b9df9" stroke-width="1.2">
+<rect x="20" y="42" width="44" height="30" rx="4"/><rect x="70" y="42" width="44" height="30" rx="4"/><rect x="120" y="42" width="44" height="30" rx="4"/><rect x="170" y="42" width="44" height="30" rx="4"/><rect x="220" y="42" width="44" height="30" rx="4"/>
+<rect x="20" y="78" width="44" height="30" rx="4"/><rect x="70" y="78" width="44" height="30" rx="4"/><rect x="120" y="78" width="44" height="30" rx="4"/><rect x="170" y="78" width="44" height="30" rx="4"/><rect x="220" y="78" width="44" height="30" rx="4"/></g>
+<g fill="#e7ebf1" font-size="10.5" text-anchor="middle"><text x="42" y="61">K1</text><text x="92" y="61">K2</text><text x="142" y="61">K3</text><text x="192" y="61">K4</text><text x="242" y="61">K5</text><text x="42" y="97">V1</text><text x="92" y="97">V2</text><text x="142" y="97">V3</text><text x="192" y="97">V4</text><text x="242" y="97">V5</text></g>
+<rect x="275" y="42" width="60" height="66" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8" stroke-dasharray="4 2"/>
+<text x="305" y="80" fill="#e7ebf1" font-size="10" text-anchor="middle">new K/V</text>
+<rect x="420" y="50" width="200" height="50" rx="8" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.6"/>
+<text x="520" y="71" fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle">Token 6</text>
+<text x="520" y="88" fill="#b9c0ca" font-size="10.5" text-anchor="middle">computes only its own K/V, reads 1–5</text>
+<line x1="418" y1="75" x2="340" y2="75" stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a3)"/>
+<text x="320" y="140" fill="#7c8593" font-size="11" text-anchor="middle">Saves recomputation; the price is a cache that grows with batch size × context length</text>
+<text x="320" y="158" fill="#7c8593" font-size="11" text-anchor="middle">MQA / GQA let attention heads share K/V, shrinking it several-fold</text>
+</svg>
+<figcaption>Figure 3 · The KV cache trades memory for compute. With long contexts and large batches it often takes more room than the model itself.</figcaption>
+</figure>
+<p>A whole family of designs puts the KV cache on a diet: <strong>multi-query attention (MQA)</strong> has all attention heads share one set of K/V; <strong>grouped-query attention (GQA)</strong> compromises with a few heads per group; <strong>local windowed attention</strong> only looks at the most recent tokens; <strong>cross-layer attention</strong> lets adjacent layers share K/V. The other direction is managing that memory well: vLLM's <strong>PagedAttention</strong> borrows paging from operating systems, slicing the KV cache into small blocks allocated on demand and eliminating the fragmentation from reserving maximum length for every request.</p>
+<p><strong>Kernels and compilers</strong>: a <strong>kernel</strong> is the low-level code that runs directly on the GPU. Common optimizations are vectorization, parallelization, loop tiling and <strong>operator fusion</strong> (merging several steps into one so intermediate results are not written to and read back from memory). <strong>FlashAttention</strong> is the flagship: it computes attention in tiles inside fast on-chip memory (SRAM) and never writes the huge intermediate matrix back to HBM. Compilers such as torch.compile, XLA and TensorRT do some of this automatically.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/ai-ml/inference-optimization-day9.en.html" target="_blank" rel="noopener">AI/ML · Day 9 Inference Optimization</a> — one level deeper into quantization, the KV cache, speculative decoding and FlashAttention</aside>
+<h3>④ Service level: leave the model alone, change the scheduling</h3>
+<p><strong>Batching</strong>: <strong>static batching</strong> waits for a fixed number of requests; <strong>dynamic batching</strong> leaves when full or when a timer fires; <strong>continuous batching</strong> schedules at every step, so the moment one request in the batch finishes, a new one takes its place instead of waiting for the longest request to finish. The idea comes from Orca in 2022 and is now standard in inference engines such as vLLM and TGI.</p>
+<figure>
+<svg viewBox="0 0 640 225" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="20" y="22" fill="#8fbaff" font-size="12" font-weight="700">Static batching: wait for the longest before the next batch</text>
+<g stroke="#5b9df9" stroke-width="1.2">
+<rect x="20" y="32" width="120" height="16" rx="3" fill="rgba(91,157,249,0.25)"/><rect x="140" y="32" width="180" height="16" rx="3" fill="rgba(255,255,255,0.03)" stroke-dasharray="3 2"/>
+<rect x="20" y="52" width="300" height="16" rx="3" fill="rgba(91,157,249,0.25)"/>
+<rect x="20" y="72" width="60" height="16" rx="3" fill="rgba(91,157,249,0.25)"/><rect x="80" y="72" width="240" height="16" rx="3" fill="rgba(255,255,255,0.03)" stroke-dasharray="3 2"/></g>
+<text x="460" y="64" fill="#7c8593" font-size="10.5" text-anchor="middle">dashed = idle slots</text>
+<text x="20" y="120" fill="#c9b3fa" font-size="12" font-weight="700">Continuous batching: finished requests leave, new ones fill in</text>
+<g stroke="#9b6cf5" stroke-width="1.2">
+<rect x="20" y="130" width="120" height="16" rx="3" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/><rect x="140" y="130" width="150" height="16" rx="3" fill="rgba(155,108,245,0.3)"/>
+<rect x="20" y="150" width="300" height="16" rx="3" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/>
+<rect x="20" y="170" width="60" height="16" rx="3" fill="rgba(91,157,249,0.25)" stroke="#5b9df9"/><rect x="80" y="170" width="110" height="16" rx="3" fill="rgba(155,108,245,0.3)"/><rect x="190" y="170" width="130" height="16" rx="3" fill="rgba(155,108,245,0.3)"/></g>
+<text x="460" y="162" fill="#7c8593" font-size="10.5" text-anchor="middle">violet = new requests joining mid-way</text>
+<line x1="20" y1="200" x2="330" y2="200" stroke="#7c8593" stroke-width="1"/>
+<text x="330" y="216" fill="#7c8593" font-size="10" text-anchor="end">time (decode steps) →</text>
+</svg>
+<figcaption>Figure 4 · When outputs vary in length, static batching makes short requests ride along; continuous batching schedules per step and keeps every GPU slot busy.</figcaption>
+</figure>
+<p><strong>Decoupling prefill and decode</strong>: when both compete for the same GPUs they interfere; a long prompt's prefill stalls other requests' decode, so a streaming answer suddenly stutters. Putting them on <strong>separate machines</strong>, each sized for its own bottleneck, and shipping the KV cache across, is usually worth the communication cost.</p>
+<p><strong>Prompt caching</strong>: many requests share the same prefix (a long system prompt, the same document, the history of a multi-turn chat). Store the KV cache computed for that prefix and reuse it next time, skipping repeated prefill. The longer the prefix and the more it is reused, the bigger the win; the cost is storage, and providers often charge extra for writing to the cache.</p>
+<p><strong>Parallelism</strong>: <strong>replica parallelism</strong> simply deploys more copies of the model. When a model does not fit on one card, use <strong>model parallelism</strong>: <strong>tensor parallelism</strong> splits a layer's matrices across cards that compute simultaneously, which lowers latency but requires frequent cross-card communication; <strong>pipeline parallelism</strong> places different layers on different cards and passes work down the line, which raises throughput but adds per-request latency, so latency-sensitive services often avoid it. Long contexts also bring <strong>context parallelism</strong> and <strong>sequence parallelism</strong>.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/llm-serving-day32.en.html" target="_blank" rel="noopener">System Design · Day 32 LLM Serving</a> — how continuous batching, prefill/decode disaggregation and multi-GPU deployment fit into one complete serving design</aside>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · Find the bottleneck, then pick the tool</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Technique</th><th>Mainly improves</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Quantization</th><td>Memory footprint, decode speed; bigger models fit on one card</td><td>Lower bits risk quality loss; <strong>test it yourself</strong></td></tr>
+<tr><th>Speculative decoding</th><td>TPOT (per-request token speed)</td><td>An extra draft model; little gain when guesses miss</td></tr>
+<tr><th>KV cache slimming (GQA etc.)</th><td>Memory at long context and large batch</td><td>Mostly an architecture choice fixed at training time</td></tr>
+<tr><th>Continuous batching</th><td>Throughput, unit cost</td><td>Bigger batches slow each request's TPOT</td></tr>
+<tr><th>Prefill / decode split</th><td>TTFT and TPOT stop interfering; goodput</td><td>Extra machines and KV cache transfer</td></tr>
+<tr><th>Prompt caching</th><td>TTFT and cost for long shared prefixes</td><td>Only helps repeated prefixes; uses storage</td></tr>
+<tr><th>Batch API</th><td>Price (often about half)</td><td>Up to a day's wait; offline jobs only</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Latency or throughput: which way to lean</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Scenario</th><th>Priority metric</th><th>Lean toward</th></tr></thead>
+<tbody>
+<tr><th>Chat, coding assistant</th><td>TTFT, TPOT</td><td>Small batches, prompt caching, speculative decoding; accept a higher unit price</td></tr>
+<tr><th>Multi-step agent</th><td>Total latency</td><td>Squeeze TPOT at every step; small per-step delays compound</td></tr>
+<tr><th>Offline batch (labeling, evals)</th><td>Throughput, price</td><td>Large batches, batch APIs, quantization; latency barely matters</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 3 · How to split across GPUs</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Approach</th><th>Fits when</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Replica parallelism</th><td>Model fits on one card; need to serve more requests</td><td>Each copy takes a full set of memory</td></tr>
+<tr><th>Tensor parallelism</th><td>Model doesn't fit, and latency must stay low</td><td>Heavy cross-card traffic; needs fast interconnect</td></tr>
+<tr><th>Pipeline parallelism</th><td>Huge models, throughput first</td><td>Higher per-request latency; latency-sensitive services avoid it</td></tr>
+</tbody></table></div>
+<h2>Why it matters / real systems</h2>
+<p>Asked in an interview "the LLM service is too slow, what do you do?", first ask back <strong>where it is slow</strong>. A slow first token points to prefill (prompt too long? no prompt caching? crowded out by other requests?); slow streaming points to decode (bandwidth, batch too large, could the model be quantized or use speculative decoding?). Asked "GPU utilization is 100%, so why is it slow?", answer that <code>nvidia-smi</code> only shows the GPU always has work, not that compute or bandwidth is saturated; look at MFU / MBU.</p>
+<div class="ev">
+<div class="evh">Industry evidence · what public sources say</div>
+<ul>
+<li><strong>Seoul National University et al. (2022)</strong>: Orca schedules by iteration rather than by request and, on GPT-3 175B, delivers <strong>36.9×</strong> the throughput of NVIDIA FasterTransformer at the same latency. <span class="src">Yu et al., <a href="https://www.usenix.org/conference/osdi22/presentation/yu" target="_blank" rel="noopener">Orca</a>, OSDI 2022</span></li>
+<li><strong>UC Berkeley et al. (2023)</strong>: KV cache memory "can be significantly wasted by fragmentation and redundant duplication"; PagedAttention achieves near-zero waste and <strong>2–4×</strong> throughput at the same latency. <span class="src">Kwon et al., <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">Efficient Memory Management for LLM Serving with PagedAttention</a>, SOSP 2023</span></li>
+<li><strong>Google (2023)</strong>: speculative decoding runs <strong>2–3×</strong> faster than the standard implementation on T5-XXL, with identical outputs. <span class="src">Leviathan et al., <a href="https://arxiv.org/abs/2211.17192" target="_blank" rel="noopener">Fast Inference from Transformers via Speculative Decoding</a>, ICML 2023</span></li>
+<li><strong>Google (2023)</strong>: GQA reaches quality close to multi-head attention at speed comparable to MQA. <span class="src">Ainslie et al., <a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener">GQA</a>, EMNLP 2023</span></li>
+<li><strong>Peking University et al. (2024)</strong>: DistServe places prefill and decode on different GPUs and serves <strong>7.4×</strong> more requests, or meets a 12.6× tighter latency target, than the best systems of the time. <span class="src">Zhong et al., <a href="https://arxiv.org/abs/2401.09670" target="_blank" rel="noopener">DistServe</a>, OSDI 2024</span></li>
+<li><strong>Anthropic (2024)</strong>: prompt caching cuts cost by up to <strong>90%</strong> and latency by up to <strong>85%</strong> for long prompts; chatting with a 100,000-token book as the prefix cuts latency by 79%. <span class="src"><a href="https://claude.com/blog/prompt-caching" target="_blank" rel="noopener">Prompt caching with Claude</a>, Anthropic blog</span></li>
+<li><strong>Character.AI (2024)</strong>: serves about 20,000 queries per second and has cut serving costs by at least <strong>33×</strong> since its 2022 launch, crediting Transformer architecture changes, the KV cache and "inter-turn caching". <span class="src"><a href="https://blog.character.ai/optimizing-ai-inference-at-character-ai/" target="_blank" rel="noopener">Optimizing AI Inference at Character.AI</a>, 2024</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/super-individual/cost-eng-day16.en.html" target="_blank" rel="noopener">Super Individual · Day 16 Cost Engineering</a> — from the caller's side: caching, routing and batch endpoints to bring the API bill down</aside>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"More GPUs lower latency"</strong>: replicas only raise throughput; a single request's TPOT is unchanged. Lowering per-request latency takes tensor parallelism, quantization or speculative decoding.</li>
+<li><strong>Watching one latency number</strong>: TTFT and TPOT come from different phases and call for different fixes; and look at percentiles, not averages, since long-prompt requests drag out the tail.</li>
+<li><strong>"Higher throughput is always better"</strong>: oversized batches raise throughput while every request slows down and timeouts rise, so goodput falls.</li>
+<li><strong>"Quantization is lossless"</strong>: no visible difference on general benchmarks does not mean none on your task; below 4 bits especially, verify on your own eval set.</li>
+<li><strong>"Speculative decoding is always faster"</strong>: the acceptance rate depends on the draft model and the task; for creative writing it can be low enough that draft overhead eats the gain, and gains shrink at large batch sizes.</li>
+<li><strong>Limits of its time</strong>: the book was written in 2024, and specific hardware and throughput numbers age fast; but the method of first asking "compute-bound or bandwidth-bound?" will not.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>① Inference has two phases: prefill reads the prompt in parallel and is compute-bound; decode emits tokens one by one and is memory bandwidth-bound.</p>
+<p>② Diagnose with arithmetic intensity, operations per byte read; decode sits near 1, far below the hundreds a GPU can sustain.</p>
+<p>③ Measure separately: TTFT for the first token, TPOT for streaming, goodput for throughput that meets the SLO; judge utilization by MFU / MBU, not <code>nvidia-smi</code>.</p>
+<p>④ Model level: quantization is the workhorse, then distillation and pruning; speculative decoding has a small model draft and the large model grade, with unchanged outputs.</p>
+<p>⑤ The KV cache trades memory for compute and can outgrow the model at long context and large batch; MQA / GQA and PagedAttention slim it down.</p>
+<p>⑥ Service level: continuous batching keeps slots busy, splitting prefill and decode stops interference, prompt caching reuses shared prefixes.</p>
+<p>⑦ Parallelism: replicas for volume, tensor for latency, pipeline for throughput; adding replicas never makes a single request faster.</p>
+<p>⑧ Set the goal first (interactive low latency vs offline low price), then choose by bottleneck; every technique has a cost, so verify it on your own evals.</p>
+</div>
+</div>
+<footer>Book Deep Read · reading this page ≈ getting the core of the chapter; for the full cases and extensions, go back to the book.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>
