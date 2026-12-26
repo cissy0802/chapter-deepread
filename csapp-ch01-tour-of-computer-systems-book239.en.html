@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP Chapter 1 · A Tour of Computer Systems: compilation, the memory hierarchy, OS abstractions, and Amdahl's law — Book Deep Read 239</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · CSAPP · Chapter 1</p>
+<h1>A Tour of Computer Systems: behind one hello, the whole machine is moving data</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 1 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch01-tour-of-computer-systems-book239.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Simple</button>
+<button data-mode="deep">Deep read</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>Almost every programmer's first program prints "hello, world". You type a command, press Enter, and the words appear, so fast it feels like nothing happened. This chapter stares at that tiny event and asks: <strong>between writing those few lines and seeing them on screen, what actually goes on inside the computer?</strong> The answer ties together the whole book.</p>
+<h2>A strange fact first</h2>
+<p>To the computer, your program is just <strong>a string of 0s and 1s</strong>. The same 0s and 1s can be a letter, a number, or an instruction, depending only on how they are read. It is like a row of digits: on an envelope it is a postcode, on a price tag it is a price. <strong>Content carries no meaning by itself; meaning comes from context.</strong></p>
+<h2>Why was the old world hard?</h2>
+<p>People write sentences close to English; the machine only understands the lowest-level commands. So there is a translation line in between: expand the shorthand, translate into the machine's dialect, turn that into machine code, and finally bolt on parts someone else already wrote (such as "print text to the screen"). If any step goes wrong, you get an error message nobody can read.</p>
+<h2>How does it work?</h2>
+<p><strong>Moving things is the real work.</strong> The program starts out lying on the disk. To run, it is first carried into memory, the processor then fetches its instructions one at a time, and finally the sentence is sent to the screen. Very little time goes into actual "computing"; most of it goes into <strong>carrying things back and forth</strong>.</p>
+<p><strong>So you build storage in layers.</strong> Picture a chef: ingredients on the cutting board are instant, the fridge behind is a bit slower, the storeroom downstairs needs a trip, and the wholesale market across town takes a day. A computer is the same: the closer storage sits to the processor, the smaller, pricier, and faster it is. Put what you need next within arm's reach, and everything speeds up.</p>
+<p><strong>The operating system is the house manager.</strong> Every program believes it has the whole computer to itself: its own processor, a big stretch of memory, files to read and write at will. In fact the manager is rapidly taking turns behind the scenes, handing out territory, and stopping programs from poking the hardware directly.</p>
+<h2>What it buys you / how to choose</h2>
+<p>Once you see this, you understand why the same algorithm written differently can run several times faster (are things laid out within reach?), and why adding processors often barely helps (only the part that can be shared out gets faster). <strong>The cost: all these layers make programming simple, but they also hide the real costs, and without looking underneath it is hard to explain why something is slow.</strong></p>
+<h2>Remember it in one line</h2>
+<p>A computer spends most of its effort <strong>moving data</strong>; layered storage and a managing OS exist to make that movement fast and safe.</p>
+<p class="switch-hint">Want to see what each of the four compilation steps produces, how buses and DMA get hello onto the screen, how many orders of magnitude separate each storage level, the process / virtual memory / file abstractions, plus Amdahl's law and the three levels of parallelism? <a data-mode="deep">→ Switch to deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>In one sentence</h2>
+<p class="lead">You think running a program is mostly computing. In fact <strong>a computer spends most of its time moving data</strong>: disk to memory, memory to cache, cache to registers, and out to the screen. The chapter follows one <code>hello</code> program through its life, laying every black box the book will open (compiling and linking, the processor, the memory hierarchy, the operating system, networks, concurrency) on the table at once, and sets the book's through-line: <strong>abstractions let you write simply; understanding the costs beneath them lets you write correctly and fast.</strong></p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Bit / byte</strong>: a bit is a single 0 or 1; eight bits make a byte, the smallest addressable unit of memory.</li>
+<li><strong>ASCII</strong>: a table that maps characters to numbers; the letter <code>h</code> is 104.</li>
+<li><strong>Source program / executable</strong>: source is the text a person writes; an executable is binary the machine can load and run directly.</li>
+<li><strong>Instruction</strong>: the most basic command a processor can carry out, such as "add two numbers".</li>
+<li><strong>Main memory (DRAM)</strong>: where code and data live while a program runs; lost when power goes off.</li>
+<li><strong>Disk</strong>: large storage that survives power loss, but far slower than memory.</li>
+<li><strong>Latency</strong>: how long one operation takes from start to finish; a ns is a billionth of a second.</li>
+<li><strong>Kernel</strong>: the part of the operating system that stays in memory and manages the hardware directly.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 1 of the book, a map rather than a lesson: each of the other 11 chapters is one stop named here. Chapters 2–6 cover how programs look on the hardware, 7–9 how programs run on a system, 10–12 I/O, networking, and concurrency. The real-world question: under databases and web services, <strong>how does the machine actually work, and where do the costs go</strong>.</p>
+<h2>What problem this chapter solves</h2>
+<p>Most programmers work only at the high-level-language layer; the machine is a black box. The book's position is that the box bites back in three places. <strong>Performance</strong>: two pieces of <code>O(n)</code> code can differ by an order of magnitude depending on the order in which they touch memory, and whether a <code>switch</code> beats an <code>if-else</code> chain cannot be answered without looking at machine-level code. <strong>Link errors</strong>: "undefined symbol", "multiple definition", static versus dynamic libraries are among the most baffling errors in large projects. <strong>Security</strong>: buffer overflow bugs were for years a leading entry point for network attacks, rooted in programmers not knowing how data and control information sit on the stack.</p>
+<p>Leave it unsolved and you tune performance by trial and error, fix link errors by web search, and write secure code by luck. This chapter gives a bird's-eye view of the whole machine so every later chapter has a hook to hang on.</p>
+<h2>The core ideas, in depth</h2>
+<h3>① Information is bits plus context</h3>
+<p>On disk, <code>hello.c</code> is just a sequence of bytes, each the ASCII code of one character. Everything in a system, disk files, programs in memory, user data, packets on the network, <strong>is just bits</strong>; the only thing that tells them apart is the context in which they are read. The same bytes can mean an integer, a float, a string, or a machine instruction. This is Chapter 2's starting point, and the premise for why integers overflow and floats are inexact: numbers in a machine are <strong>finite-width approximations</strong>, not the numbers of mathematics.</p>
+<h3>② Programs are translated by other programs: four steps</h3>
+<p>Running <code>gcc -o hello hello.c</code> on Unix is really four programs in a relay, together called the <strong>compilation system</strong>:</p>
+<figure>
+<svg viewBox="0 0 680 190" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<g stroke-width="1.5">
+<rect x="10" y="60" width="80" height="44" rx="8" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+<rect x="130" y="60" width="90" height="44" rx="8" fill="rgba(91,157,249,0.18)" stroke="#5b9df9"/>
+<rect x="260" y="60" width="90" height="44" rx="8" fill="rgba(91,157,249,0.18)" stroke="#5b9df9"/>
+<rect x="390" y="60" width="90" height="44" rx="8" fill="rgba(91,157,249,0.18)" stroke="#5b9df9"/>
+<rect x="520" y="60" width="90" height="44" rx="8" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.9"/>
+<rect x="520" y="140" width="90" height="36" rx="8" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+</g>
+<g fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle">
+<text x="50" y="80">hello.c</text><text x="175" y="80">Preprocessor</text><text x="305" y="80">Compiler</text><text x="435" y="80">Assembler</text><text x="565" y="80">Linker</text>
+</g>
+<g fill="#b9c0ca" font-size="10" text-anchor="middle">
+<text x="50" y="96">source text</text><text x="175" y="96">cpp</text><text x="305" y="96">cc1</text><text x="435" y="96">as</text><text x="565" y="96">ld</text>
+<text x="565" y="162">printf.o</text>
+</g>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a1)">
+<line x1="90" y1="82" x2="127" y2="82"/><line x1="220" y1="82" x2="257" y2="82"/><line x1="350" y1="82" x2="387" y2="82"/><line x1="480" y1="82" x2="517" y2="82"/>
+<line x1="565" y1="140" x2="565" y2="107"/><line x1="610" y1="82" x2="660" y2="82"/>
+</g>
+<g fill="#8fbaff" font-size="10.5" text-anchor="middle">
+<text x="240" y="48">hello.i</text><text x="370" y="48">hello.s</text><text x="500" y="48">hello.o</text><text x="645" y="68">hello</text>
+</g>
+<g fill="#7c8593" font-size="9.5" text-anchor="middle">
+<text x="240" y="30">expanded C</text><text x="370" y="30">assembly</text><text x="500" y="30">relocatable</text><text x="645" y="50">executable</text>
+</g>
+</svg>
+<figcaption>Figure 1 · The compilation system: four programs in relay turn text into machine code, then merge in printf.o from the standard library.</figcaption>
+</figure>
+<ul>
+<li><strong>Preprocessing (cpp)</strong>: handles directives such as <code>#include</code>, pasting header files in verbatim, giving <code>hello.i</code>.</li>
+<li><strong>Compilation (cc1)</strong>: translates C into <strong>assembly language</strong>, <code>hello.s</code>, text a person can still read but where each line maps to one machine instruction. Assembly is the common layer shared by compilers for different languages.</li>
+<li><strong>Assembly (as)</strong>: turns assembly into binary machine code packaged as a <strong>relocatable object file</strong>, <code>hello.o</code>; the call to <code>printf</code> is still a blank to be filled in.</li>
+<li><strong>Linking (ld)</strong>: merges <code>hello.o</code> with the precompiled <code>printf.o</code> from the standard library, fills in addresses, and produces the executable <code>hello</code>.</li>
+</ul>
+<p>Why four steps: each does one job and can be swapped or inspected separately (<code>gcc -S</code> stops at assembly, <code>-c</code> at the object file). The price is that errors can surface at any step, and <strong>link-time errors are the furthest from your source and the hardest to read</strong>, which is exactly what Chapter 7 unpacks.</p>
+<h3>③ Processors read and interpret instructions stored in memory</h3>
+<p>The hardware skeleton of a typical machine: <strong>buses</strong> carry one <strong>word</strong> at a time, 8 bytes on today's 64-bit machines; <strong>I/O devices</strong> (keyboard, display, disk, network card) attach to the I/O bus through controllers or adapters; <strong>main memory</strong> is built from DRAM chips and is logically one big array of numbered bytes; at the heart of the <strong>processor (CPU)</strong> is the <strong>program counter (PC)</strong>, which points at the next instruction to run.</p>
+<p>The processor's job is almost mechanical: fetch the instruction the PC points to, interpret it, perform a simple operation, update the PC, repeat. There are only a few kinds of operation: <strong>load</strong> (memory to register), <strong>store</strong> (register to memory), <strong>operate</strong> (the ALU combines two registers), <strong>jump</strong> (change the PC). The book separates two levels: the <strong>instruction set architecture (ISA)</strong> is the promise to programmers about what each instruction does; the <strong>microarchitecture</strong> is how the chip actually implements it. Modern processors run heavily in parallel and out of order inside, yet keep up the illusion of one instruction after another.</p>
+<figure>
+<svg viewBox="0 0 660 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b6cf5"/></marker></defs>
+<g stroke-width="1.5">
+<rect x="20" y="20" width="170" height="80" rx="8" fill="rgba(155,108,245,0.22)" stroke="#9b6cf5" stroke-width="1.9"/>
+<rect x="250" y="35" width="150" height="50" rx="8" fill="rgba(91,157,249,0.18)" stroke="#5b9df9"/>
+<rect x="470" y="35" width="170" height="50" rx="8" fill="rgba(91,157,249,0.18)" stroke="#5b9df9"/>
+<rect x="60" y="160" width="130" height="46" rx="8" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+<rect x="265" y="160" width="130" height="46" rx="8" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+<rect x="470" y="160" width="130" height="46" rx="8" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+</g>
+<line x1="40" y1="130" x2="620" y2="130" stroke="#5b9df9" stroke-width="3" opacity="0.6"/>
+<g fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle">
+<text x="105" y="45">CPU</text><text x="325" y="58">Bus interface</text><text x="555" y="58">Main memory</text>
+<text x="125" y="182">Keyboard</text><text x="330" y="182">Disk</text><text x="535" y="182">Display</text>
+</g>
+<g fill="#b9c0ca" font-size="10" text-anchor="middle">
+<text x="105" y="65">PC · register file · ALU</text><text x="105" y="82">fetch → execute → update PC</text>
+<text x="555" y="74">one big array of bytes</text>
+<text x="125" y="198">1 type command</text><text x="330" y="198">2 executable</text><text x="535" y="198">4 print string</text>
+</g>
+<text x="615" y="124" fill="#8fbaff" font-size="10.5" text-anchor="end">I/O bus</text>
+<g stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a2)">
+<line x1="190" y1="60" x2="247" y2="60"/><line x1="400" y1="60" x2="467" y2="60"/>
+<line x1="125" y1="160" x2="125" y2="133"/><line x1="535" y1="133" x2="535" y2="157"/>
+</g>
+<path d="M330,160 C330,110 555,120 555,88" fill="none" stroke="#5b9df9" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#a2)"/>
+<text x="318" y="118" fill="#8fbaff" font-size="10.5" text-anchor="end">3 DMA: straight into memory</text>
+</svg>
+<figcaption>Figure 2 · Running hello: the command comes in from the keyboard, DMA moves the program from disk to memory, the CPU runs it and sends the string to the display.</figcaption>
+</figure>
+<p>The whole run of <code>./hello</code>: the shell reads each typed character into a register and stores it in memory; on Enter, the shell has the system load <code>hello</code>'s code and data from disk into memory, using <strong>direct memory access (DMA)</strong> so the data bypasses the processor; then the processor runs it, copying <code>"hello, world\n"</code> from memory to the register file and on to the display. Count it up: <strong>almost no "computation" at all, only copying.</strong></p>
+<h3>④ Caches matter: the memory hierarchy</h3>
+<p>If most time goes into moving data, designers' main job is making movement fast. The obstacle is physics: <strong>bigger storage is slower, faster storage is pricier</strong>. The book's magnitudes: a disk may be 1,000 times larger than main memory, yet reading a word from it can take 10,000,000 times longer; the register file holds only a few hundred bytes, but the processor reads it almost 100 times faster than memory; and the processor-memory gap keeps widening.</p>
+<p>The fix is small, fast <strong>caches</strong> built from SRAM in between: L1 holds tens of thousands of bytes and is nearly as fast as the register file; L2 holds hundreds of thousands to millions of bytes, is about 5 times slower than L1, yet still 5–10 times faster than main memory; high-end machines add L3. They work because of <strong>locality</strong>: programs tend to touch the same data again (temporal locality) or data near what they just touched (spatial locality).</p>
+<figure>
+<svg viewBox="0 0 660 260" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<g stroke-width="1.4">
+<polygon points="290,15 370,15 395,50 265,50" fill="rgba(155,108,245,0.35)" stroke="#9b6cf5"/>
+<polygon points="265,55 395,55 420,90 240,90" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5"/>
+<polygon points="240,95 420,95 445,130 215,130" fill="rgba(123,132,247,0.22)" stroke="#7b84f7"/>
+<polygon points="215,135 445,135 470,170 190,170" fill="rgba(91,157,249,0.2)" stroke="#5b9df9"/>
+<polygon points="190,175 470,175 495,210 165,210" fill="rgba(91,157,249,0.13)" stroke="#5b9df9"/>
+<polygon points="165,215 495,215 520,250 140,250" fill="rgba(255,255,255,0.03)" stroke="#7c8593"/>
+</g>
+<g fill="#e7ebf1" font-size="12" font-weight="700" text-anchor="middle">
+<text x="330" y="37">L0 Registers</text><text x="330" y="77">L1 cache (SRAM)</text><text x="330" y="117">L2 / L3 cache (SRAM)</text>
+<text x="330" y="157">L4 Main memory (DRAM)</text><text x="330" y="197">L5 Local disk / SSD</text><text x="330" y="237">L6 Remote storage</text>
+</g>
+<g fill="#8fbaff" font-size="10.5" text-anchor="end">
+<text x="236" y="77">0.5 ns</text><text x="210" y="117">7 ns (L2)</text><text x="185" y="157">100 ns</text><text x="160" y="197">10 ms seek</text>
+</g>
+<g fill="#b9c0ca" font-size="10.5">
+<text x="410" y="37">smaller · faster · pricier</text><text x="510" y="197">each caches the next</text><text x="535" y="237">bigger · slower · cheaper</text>
+</g>
+</svg>
+<figcaption>Figure 3 · The memory hierarchy: each level acts as a cache for the one below. Latencies from Jeff Dean's 2009 talk (L1 0.5 ns, L2 7 ns, memory 100 ns, disk seek 10 ms), more concrete than the book's sketch.</figcaption>
+</figure>
+<p>The pyramid has one core idea: <strong>each level is a cache for the next</strong>. Registers cache L1, L1 caches L2, memory caches the disk, the local disk caches remote files on the network. Grasp it and you can write cache-friendly code: for the same amount of work, data layout and access order decide which level of the pyramid you pay at. Chapter 6 quantifies this.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/caching-day2.en.html" target="_blank" rel="noopener">System Design · Day 2 Caching</a> — the same "each level caches the next" principle scaled up to browser, CDN, application cache, and database</aside>
+<h3>⑤ The operating system manages the hardware: three abstractions</h3>
+<p><code>hello</code> never touches the keyboard, display, disk, or memory directly; it asks the <strong>operating system</strong>. The OS has two purposes: <strong>protect the hardware from misuse by runaway programs</strong>, and <strong>give programs simple, uniform mechanisms</strong> for complicated and varied devices. It does both with three abstractions:</p>
+<figure>
+<svg viewBox="0 0 660 190" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<rect x="40" y="15" width="580" height="46" rx="8" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.6"/>
+<rect x="250" y="70" width="370" height="40" rx="8" fill="rgba(123,132,247,0.18)" stroke="#7b84f7" stroke-width="1.5"/>
+<rect x="440" y="119" width="180" height="34" rx="8" fill="rgba(91,157,249,0.2)" stroke="#5b9df9" stroke-width="1.5"/>
+<g fill="#e7ebf1" font-size="12.5" font-weight="700">
+<text x="56" y="43">Processes</text><text x="266" y="95">Virtual memory</text><text x="456" y="141">Files</text>
+</g>
+<g fill="#b9c0ca" font-size="10">
+<text x="130" y="43">illusion of owning CPU + memory + I/O</text><text x="370" y="95">illusion of private memory</text><text x="496" y="141">sequences of bytes</text>
+</g>
+<g stroke-width="1.4" fill="rgba(255,255,255,0.03)" stroke="#7c8593">
+<rect x="40" y="160" width="190" height="26" rx="6"/><rect x="250" y="160" width="180" height="26" rx="6"/><rect x="440" y="160" width="180" height="26" rx="6"/>
+</g>
+<g fill="#8fbaff" font-size="11" text-anchor="middle">
+<text x="135" y="178">Processor</text><text x="340" y="178">Main memory</text><text x="530" y="178">I/O devices</text>
+</g>
+</svg>
+<figcaption>Figure 4 · The OS's three nested abstractions: files abstract I/O devices, virtual memory covers main memory and disk I/O, processes cover everything.</figcaption>
+</figure>
+<ul>
+<li><strong>Processes</strong>: the abstraction of a running program, giving it the illusion of owning the processor, memory, and I/O. In reality the CPU <strong>context switches</strong> among processes: save one's registers, PC, and other state, restore another's, fast enough that they seem to run at once. The <strong>kernel</strong> handles the switching; a program that needs the OS hands control to the kernel via a <strong>system call</strong>. A process can hold several <strong>threads</strong> sharing the same code and global data, lighter than processes and easier to share data between.</li>
+<li><strong>Virtual memory</strong>: gives every process an identical <strong>virtual address space</strong>, from low to high: program code and data, the heap (grown upward by <code>malloc</code>), shared libraries, the user stack (grown downward by function calls), with the top reserved for the kernel. Hardware translates virtual to physical addresses and uses disk as backing for memory; see Chapter 9.</li>
+<li><strong>Files</strong>: <strong>just a sequence of bytes</strong>. Disks, keyboards, displays, even networks are modeled as files and accessed through the same read/write system calls. The idea comes from Unix; the payoff is that one program can handle data from different devices unchanged.</li>
+</ul>
+<p>The trade-off: abstraction buys isolation and simplicity, but every crossing of a boundary has a cost. System calls and context switches show up in high-concurrency services, and Chapters 8, 10, and 12 do that accounting.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/cs-papers-deepread/unix-time-sharing-paper33.en.html" target="_blank" rel="noopener">CS Papers Deep Read · The UNIX Time-Sharing System</a> — "everything is a file", processes, and the shell in their original design, the source of this chapter's three abstractions</aside>
+<h3>⑥ The network is just another I/O device</h3>
+<p>From one machine's point of view, <strong>the network is just another I/O device</strong>: the system copies a sequence of bytes from memory to the network adapter, or receives bytes from it into memory. The book's example runs <code>hello</code> on a remote machine via telnet: the local client sends the string to the server, the server's shell runs the program, and the output comes back. That is the client-server model in miniature; Chapter 11 builds a web server by hand.</p>
+<h3>⑦ Three themes that run through the book</h3>
+<p><strong>Amdahl's law</strong>: when you speed up one part of a system, the overall gain depends on how much time that part took. If a part takes fraction <code>α</code> of the time and is sped up <code>k</code> times, overall speedup is <code>S = 1 / ((1−α) + α/k)</code>. In plain words: <strong>the part you did not speed up becomes the new bottleneck</strong>. The book's example: making a 60% part 3 times faster gives only 1.67x overall; even making it infinitely fast caps you at 2.5x.</p>
+<p><strong>Concurrency and parallelism</strong>, at three levels: <strong>thread-level concurrency</strong>, from single-core time sharing to multi-core and hyperthreading (one core running two threads at once); <strong>instruction-level parallelism</strong>, where early processors such as the Intel 8086 needed 3–10 clock cycles per instruction while modern ones sustain 2–4 instructions per cycle through pipelining and superscalar execution; and <strong>single instruction, multiple data (SIMD)</strong>, one instruction operating on a group of values, such as adding 8 pairs of single-precision floats at once.</p>
+<p><strong>The importance of abstractions</strong>: the ISA abstracts the processor, files abstract I/O, virtual memory abstracts storage, processes abstract a running program, and a <strong>virtual machine</strong> abstracts the entire computer. Good abstractions let upper layers ignore lower ones, at the price of hiding the costs.</p>
+<h2>Key trade-offs and choices</h2>
+<p>This is not a selection chapter as such, but it sets up trade-offs that recur through the book:</p>
+<p class="tcap">Table 1 · The memory hierarchy: what each level buys and costs</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Level</th><th>Capacity</th><th>Access</th><th>Cost / when you pay</th></tr></thead>
+<tbody>
+<tr><th>Registers</th><td>hundreds of bytes</td><td>under 1 ns</td><td>allocated by the compiler; very few</td></tr>
+<tr><th>L1 / L2 / L3 (SRAM)</th><td>tens of KB to tens of MB</td><td>roughly 1–10 ns</td><td>expensive, power-hungry; <strong>a miss falls through to memory</strong></td></tr>
+<tr><th>Main memory (DRAM)</th><td>GBs</td><td>about 100 ns</td><td>volatile; about two orders slower than L1</td></tr>
+<tr><th>Disk / SSD</th><td>TBs</td><td>SSD from tens of µs; spinning-disk seek about 10 ms</td><td>persistent; one random read is long enough for millions of instructions</td></tr>
+<tr><th>Remote storage</th><td>nearly unlimited</td><td>datacenter round trip from about 0.5 ms</td><td>network jitter, failures, consistency</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Where to push to make a program faster (the Amdahl view)</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Lever</th><th>When it fits</th><th>Ceiling / cost</th></tr></thead>
+<tbody>
+<tr><th>Improve locality</th><td>large data, tunable access patterns (matrices, array scans)</td><td>less readable code; tied to specific cache parameters</td></tr>
+<tr><th>Multi-core / threads</th><td>work splits into independent pieces</td><td>serial part caps it: 10% serial means at most 10x on any number of cores; plus synchronization and race costs</td></tr>
+<tr><th>ILP / SIMD</th><td>tight loops, numeric code</td><td>mostly up to compiler and hardware; data dependencies and branches break it</td></tr>
+<tr><th>Fewer syscalls / copies</th><td>I/O-heavy services</td><td>needs buffering and batching, adding complexity and latency</td></tr>
+</tbody></table></div>
+<p>One rule decides it: <strong>measure where the time goes first, then choose what to speed up</strong>; perfect the small part and the whole barely moves.</p>
+<h2>Why it matters / in real systems</h2>
+<p>This chapter's bird's-eye view is the root of every back-of-the-envelope number. Capacity estimates in interviews, design-review arguments over "add a cache?" or "move to SSD?" all rest on the magnitude gaps of the hierarchy; "will adding machines scale linearly?" rests on Amdahl's law. Databases keep hot data in memory and use B-trees to cut disk seeks; Kafka leans on sequential disk writes and the OS page cache; each picks a spot on the pyramid to pay at.</p>
+<div class="ev">
+<div class="evh">Industry evidence · what companies said publicly</div>
+<ul>
+<li><strong>Google (2009)</strong>: Jeff Dean's talk lists "Numbers Everyone Should Know": L1 cache reference 0.5 ns, main memory reference 100 ns, disk seek 10,000,000 ns, and uses them for back-of-the-envelope design, the engineering version of the memory hierarchy. <span class="src">Jeff Dean, <a href="https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf" target="_blank" rel="noopener">Designs, Lessons and Advice from Building Large Distributed Systems</a>, LADIS 2009 keynote</span></li>
+<li><strong>Google (ISCA 2015)</strong>: after measuring more than 20,000 production machines over three years, typical workloads stress instruction caches, <strong>prefer memory latency over bandwidth</strong>, and "stall cores often"; common low-level overheads such as serialization and memory allocation (the "datacenter tax") make up nearly 30% of cycles. <span class="src">Kanev et al., <a href="https://research.google/pubs/profiling-a-warehouse-scale-computer/" target="_blank" rel="noopener">Profiling a Warehouse-Scale Computer</a>, ISCA 2015</span></li>
+<li><strong>Brendan Gregg (then at Netflix, 2017)</strong>: argues that what we call "CPU utilization" is really "non-idle time", including stalls waiting on memory: "Chances are, you're mostly stalled, but don't know it." <span class="src">Brendan Gregg, <a href="https://www.brendangregg.com/blog/2017-05-09/cpu-utilization-is-wrong.html" target="_blank" rel="noopener">CPU Utilization is Wrong</a>, 2017</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/networking-fundamentals-day48.en.html" target="_blank" rel="noopener">System Design · Day 48 Networking Fundamentals</a> — this chapter treats the network as "just another I/O device"; this piece unpacks a request's round trips on the wire</aside>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"A faster CPU means a faster program"</strong>: the processor-memory gap keeps growing, and many programs bottleneck on <strong>waiting for data</strong>, not computing; 100% CPU utilization may be mostly stalls.</li>
+<li><strong>"Same complexity, same speed"</strong>: big O counts operations, not which pyramid level each lands on; the same <code>O(n²)</code> matrix code can differ by an order of magnitude with a different loop order.</li>
+<li><strong>"More cores, linear speedup"</strong>: Amdahl's law caps it at the serial part, before adding synchronization and cache-line contention.</li>
+<li><strong>"Compiling is one step"</strong>: without separating preprocessing, compiling, assembling, and linking, link errors are unreadable and you cannot say where <code>-O2</code> optimizations happen.</li>
+<li><strong>"Processes and threads are about the same"</strong>: processes have separate address spaces and strong isolation; threads share memory, so communication is cheap but races appear.</li>
+<li><strong>Limits of its time</strong>: the book is based on x86-64 Linux, and its disk examples assume spinning disks; NVMe SSDs now bring random reads to tens of microseconds, ARM servers are common, and GPUs and accelerators have risen, yet the "hierarchy + locality + abstraction" frame still holds. Amdahl's law has a counterpoint too: Gustafson noted that when problem size grows with core count, parallel gains beat Amdahl's pessimistic estimate.</li>
+</ul>
+<h2>Takeaways</h2>
+<div class="tl">
+<p>① Everything in a system is bits; meaning comes from the context they are read in; numbers in a machine are finite-width approximations.</p>
+<p>② The compilation system: preprocess (.i) → compile (.s) → assemble (.o) → link (executable); link errors sit furthest from the source.</p>
+<p>③ The processor only fetches, executes, and updates the PC; operations are load, store, operate, jump; the ISA is the contract, the microarchitecture the implementation.</p>
+<p>④ Running hello is nearly all copying: keyboard → register → memory, disk via DMA → memory, memory → register → display.</p>
+<p>⑤ The memory hierarchy: faster means smaller and pricier, each level caches the next, locality makes caches work. L1 0.5 ns, memory 100 ns, disk seek 10 ms.</p>
+<p>⑥ The OS has two goals, preventing misuse and giving uniform interfaces, through three abstractions: processes, virtual memory, files.</p>
+<p>⑦ From one machine's view, the network is just another I/O device.</p>
+<p>⑧ Amdahl's law: the part not sped up becomes the new bottleneck; 60% made 3x faster yields only 1.67x overall.</p>
+<p>⑨ Parallelism at three levels, thread, instruction, SIMD; abstractions make programming simple and also hide the costs.</p>
+</div>
+</div>
+<footer>Book Deep Read · reading this page ≈ getting the core of the chapter; for the full cases and extensions, go back to the book.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>
