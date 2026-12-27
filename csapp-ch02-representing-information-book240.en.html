@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP Chapter 2 · Representing and Manipulating Information: two's complement, endianness, overflow, and IEEE 754 — Book Deep Read 240</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · CSAPP · Chapter 2</p>
+<h1>Representing and Manipulating Information: numbers in a computer are neither integers nor reals</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 2 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch02-representing-information-book240.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Simple</button>
+<button data-mode="deep">Deep read</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>The balance in your banking app, the health bar in a game, the coordinates on a map: inside the computer they are all rows of 0s and 1s. This chapter asks: <strong>how does a computer fit numbers into a fixed number of slots, and what happens when they don't fit?</strong></p>
+<h2>A strange fact first</h2>
+<p>Inside a computer, adding 1 to a very large positive number can suddenly give you a negative one. Add 0.1 ten times and you don't get exactly 1. Add a huge number and then subtract it again, and a small number can vanish. The computer isn't broken: <strong>every number has only a fixed number of slots</strong>, and the rules differ from school arithmetic.</p>
+<h2>Why was the old world hard?</h2>
+<p>Numbers in mathematics can be infinitely large and infinitely fine; a computer's slots are fixed. It is like a car odometer with six digits: drive one more mile past 999999 and it reads 000000. A programmer who forgets this sees everything work, until the day a number reaches the edge. Then the program quietly computes nonsense, and attackers can sometimes exploit it.</p>
+<h2>How does it work?</h2>
+<p><strong>Whole numbers work like a clock face.</strong> Turn the hands back five hours from 3 o'clock and you land on 10: you can go backwards without having any "negative" numbers. The computer uses the second half of the circle as the negatives, so adding and subtracting can share the same circuitry. The catch: walk to the end of the positives, add 1, and you wrap around to the most negative number.</p>
+<p><strong>Fractions work like scientific notation on a calculator.</strong> The screen shows eight or nine digits, so one third becomes 0.33333333 and the rest is rounded away. A computer stores fractions the same way: a few significant digits plus a scale factor. Numbers near zero can be very fine-grained, but big numbers sit far apart: drop one grain of rice into a truckload and the scale doesn't move.</p>
+<p><strong>The same slots mean different things depending on how you read them.</strong> Like writing a date as "12/27" or "27/12", two computers must agree on the order of the bytes before they swap data.</p>
+<h2>What it buys you / how to choose</h2>
+<p>Knowing this, you see why money should be stored in cents, not fractions; why a counter needs enough slots to grow; why machines sending data must agree on an order. <strong>The trade-off: fixed slots make computers blazingly fast, but remembering where the edges are is the programmer's job.</strong></p>
+<h2>Remember it in one line</h2>
+<p>Numbers in a computer have <strong>a limited number of slots</strong>: whole numbers wrap around and fractions get rounded. Ignore the edges and something breaks on the day you least expect.</p>
+<p class="switch-hint">Want to see how two's complement lets addition and subtraction share one circuit, why mixing signed and unsigned causes security holes, the three cases of IEEE 754 and round-to-even, and the overflow bugs big companies have hit? <a data-mode="deep">→ Switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>In one sentence</h2>
+<p class="lead">You think <code>int</code> is an integer and <code>double</code> is a real number, but both are <strong>approximations on a finite bit width</strong>: integer arithmetic is clock arithmetic modulo 2 to the w, which keeps commutativity and associativity but overflows and wraps; floating-point arithmetic is scientific notation with a fixed number of significant bits, which never wraps but is not even associative. This chapter spells out both rule sets, so you know at which boundary your code will silently compute the wrong answer.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Width</strong>: how many bits represent a number, written <code>w</code>, such as 32 or 64.</li>
+<li><strong>Hexadecimal</strong>: base 16; each digit is exactly 4 bits, written with a <code>0x</code> prefix, so <code>0xFF</code> = 255.</li>
+<li><strong>Word size</strong>: the width of a pointer, which sets how much memory can be addressed; 64 bits is the norm today.</li>
+<li><strong>Signed / unsigned</strong>: whether the same bits reserve part of their encoding for negative numbers.</li>
+<li><strong>Overflow</strong>: the true result falls outside the range the width can hold, and the high bits are lost.</li>
+<li><strong>Cast</strong>: treating a value as another type, such as using an <code>int</code> as an <code>unsigned</code>.</li>
+<li><strong>Scientific notation</strong>: writing a number as significant digits times a power of ten, such as 3.14 × 10³.</li>
+<li><strong>Undefined behavior</strong>: an operation whose result the C standard leaves open, so the compiler may do anything.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 2, the first stop of Part I, "Program Structure and Execution". It builds on Chapter 1's "information = bits + context" and leads into Chapter 3's machine-level code, whose registers hold exactly the bit patterns described here. The real-world question: counters, IDs, amounts of money, timestamps, coordinates, <strong>at which boundary do they go wrong?</strong></p>
+<h2>What problem this chapter solves</h2>
+<p>C programmers write <code>int</code>, <code>unsigned</code> and <code>double</code> every day and rarely think about their limits. The book's claim: <strong>the odd behavior caused by finite widths is the source of a large number of bugs and security holes</strong>. A 32-bit signed integer tops out at <code>2147483647</code>, about 2.1 billion; a <code>float</code> carries only about 7 decimal significant digits, so not every integer above <code>16777216</code> (2 to the 24) can be represented exactly.</p>
+<p>What goes wrong if you ignore it: a counter flips negative the day it reaches 2.1 billion; a length check is bypassed because signed and unsigned were mixed, turning into an out-of-bounds memory access; reorder a floating-point sum and the result changes. Real cases from the book include the FreeBSD <code>getpeername</code> vulnerability (a signed length passed to <code>memcpy</code>, which reads it as unsigned) and the 2002 Sun XDR library hole (element count times element size overflowed, so <code>malloc</code> allocated a tiny buffer).</p>
+<h2>The core ideas, in depth</h2>
+<h3>① Information storage: bytes, word size and byte order</h3>
+<p>Memory is a big array numbered by <strong>byte</strong>; each byte's number is its <strong>address</strong>. Every object in a program, whether an integer, a string or code, is a run of consecutive bytes starting at some address. The <strong>word size</strong> fixes the size of the virtual address space: a 32-bit machine can address at most 4 GB, a 64-bit machine up to 16 EB in principle. The same C type can differ in width across platforms: <code>long</code> is 4 bytes in a 32-bit program and 8 bytes on 64-bit Linux, which is why the book recommends fixed-width types like <code>int32_t</code> and <code>int64_t</code>.</p>
+<p>There are two conventions for ordering the bytes of a multi-byte object: <strong>big endian</strong> puts the most significant byte at the lowest address, <strong>little endian</strong> does the reverse. x86 and most ARM systems are little endian; network protocols specify big endian ("network byte order").</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 210" xmlns="http://www.w3.org/2000/svg">
+<text x="330" y="22" fill="#b9c0ca" font-size="11.5" text-anchor="middle">int x = 0x01234567 stored in the 4 bytes starting at 0x100</text>
+<text x="270" y="50" fill="#7c8593" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0x100</text>
+<text x="360" y="50" fill="#7c8593" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0x101</text>
+<text x="450" y="50" fill="#7c8593" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0x102</text>
+<text x="540" y="50" fill="#7c8593" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0x103</text>
+<text x="20" y="90" fill="#e7ebf1" font-size="12.5" font-weight="700">Big endian</text>
+<text x="20" y="108" fill="#7c8593" font-size="10">most significant byte first</text>
+<rect x="230" y="70" width="80" height="44" rx="7" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="270" y="98" fill="#e7ebf1" font-size="15" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">01</text>
+<rect x="320" y="70" width="80" height="44" rx="7" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="360" y="98" fill="#e7ebf1" font-size="15" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">23</text>
+<rect x="410" y="70" width="80" height="44" rx="7" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="450" y="98" fill="#e7ebf1" font-size="15" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">45</text>
+<rect x="500" y="70" width="80" height="44" rx="7" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.9"/>
+<text x="540" y="98" fill="#e7ebf1" font-size="15" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">67</text>
+<text x="20" y="160" fill="#e7ebf1" font-size="12.5" font-weight="700">Little endian</text>
+<text x="20" y="178" fill="#7c8593" font-size="10">least significant byte first</text>
+<rect x="230" y="140" width="80" height="44" rx="7" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.9"/>
+<text x="270" y="168" fill="#e7ebf1" font-size="15" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">67</text>
+<rect x="320" y="140" width="80" height="44" rx="7" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="360" y="168" fill="#e7ebf1" font-size="15" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">45</text>
+<rect x="410" y="140" width="80" height="44" rx="7" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="450" y="168" fill="#e7ebf1" font-size="15" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">23</text>
+<rect x="500" y="140" width="80" height="44" rx="7" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="540" y="168" fill="#e7ebf1" font-size="15" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">01</text>
+<line x1="230" y1="58" x2="580" y2="58" stroke="#7c8593" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="628" y="54" fill="#7c8593" font-size="10" text-anchor="end">address →</text>
+</svg>
+<figcaption>Figure 1 · Two layouts of the same integer: little endian puts the least significant byte, 67, at the lowest address.</figcaption>
+</figure>
+<p>Inside one machine, byte order doesn't matter. It bites when <strong>binary data crosses machines</strong>, when you read disassembled code, and when a cast bypasses the type system to look at raw bytes. One easily missed corollary: text is portable, since a string is stored the same way regardless of byte order, but <strong>machine code is not</strong>; the same C code compiles to completely different instruction bytes on different platforms.</p>
+<h3>② Bit-level operations: masks and shifts</h3>
+<p>C has bitwise AND <code>&amp;</code>, OR <code>|</code>, XOR <code>^</code> and NOT <code>~</code>. Their most common use is the <strong>mask</strong>: <code>x &amp; 0xFF</code> keeps only the low byte, <code>x | 0xFF</code> sets the low byte to all ones. Don't confuse them with the logical operators <code>&amp;&amp;</code> and <code>||</code>, which treat any nonzero value as true, return only 0 or 1, and <strong>short-circuit</strong>: if the left side settles the answer, the right side is never evaluated.</p>
+<p>Shifts come in three kinds: a left shift <code>x &lt;&lt; k</code> fills with zeros on the right; a right shift is either <strong>logical</strong> (fill with zeros) or <strong>arithmetic</strong> (fill with copies of the sign bit). The C standard doesn't say which one signed numbers get, but nearly every compiler and machine uses arithmetic; unsigned numbers always get logical. Java simply uses two operators: <code>&gt;&gt;</code> is arithmetic, <code>&gt;&gt;&gt;</code> is logical.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/unique-id-generation-day11.en.html" target="_blank" rel="noopener">System Design · Day 11 Unique ID Generation</a> — splitting 64 bits into a 41-bit timestamp, 10-bit worker ID and 12-bit sequence is masks and shifts at work in distributed IDs</aside>
+<h3>③ Integer representations: unsigned, two's complement, and converting between them</h3>
+<p>The <strong>unsigned encoding</strong> is plain binary: <code>w</code> bits cover 0 to <code>2^w − 1</code>. <strong>Two's complement</strong> changes one thing: <strong>the top bit's weight is negative</strong>, so in 4 bits the top bit means −8 instead of +8. Then <code>1111</code> is −8+4+2+1 = −1 and <code>1000</code> is −8. The range is <code>−2^(w−1)</code> to <code>2^(w−1) − 1</code>, about −2.1 to +2.1 billion for 32 bits. The range is <strong>asymmetric</strong>: the minimum has no positive counterpart, so negating it gives back itself.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 380" xmlns="http://www.w3.org/2000/svg">
+<circle cx="330" cy="190" r="108" fill="none" stroke="rgba(91,157,249,0.35)" stroke-width="1.2"/>
+<circle cx="330" cy="190" r="66" fill="rgba(155,108,245,0.06)" stroke="rgba(155,108,245,0.3)" stroke-width="1"/>
+<line x1="330.0" y1="87.0" x2="330.0" y2="77.0" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="330.0" y="44.0" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0000</text>
+<text x="330.0" y="67.0" fill="#8fbaff" font-size="10.5" text-anchor="middle">0</text>
+<text x="330.0" y="106.0" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">0</text>
+<line x1="369.4" y1="94.8" x2="373.2" y2="85.6" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="387.4" y="55.4" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0001</text>
+<text x="378.6" y="76.7" fill="#8fbaff" font-size="10.5" text-anchor="middle">1</text>
+<text x="363.7" y="112.7" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">+1</text>
+<line x1="402.8" y1="117.2" x2="409.9" y2="110.1" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="436.1" y="87.9" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0010</text>
+<text x="419.8" y="104.2" fill="#8fbaff" font-size="10.5" text-anchor="middle">2</text>
+<text x="392.2" y="131.8" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">+2</text>
+<line x1="425.2" y1="150.6" x2="434.4" y2="146.8" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="468.6" y="136.6" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0011</text>
+<text x="447.3" y="145.4" fill="#8fbaff" font-size="10.5" text-anchor="middle">3</text>
+<text x="411.3" y="160.3" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">+3</text>
+<line x1="433.0" y1="190.0" x2="443.0" y2="190.0" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="480.0" y="194.0" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0100</text>
+<text x="457.0" y="194.0" fill="#8fbaff" font-size="10.5" text-anchor="middle">4</text>
+<text x="418.0" y="194.0" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">+4</text>
+<line x1="425.2" y1="229.4" x2="434.4" y2="233.2" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="468.6" y="251.4" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0101</text>
+<text x="447.3" y="242.6" fill="#8fbaff" font-size="10.5" text-anchor="middle">5</text>
+<text x="411.3" y="227.7" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">+5</text>
+<line x1="402.8" y1="262.8" x2="409.9" y2="269.9" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="436.1" y="300.1" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0110</text>
+<text x="419.8" y="283.8" fill="#8fbaff" font-size="10.5" text-anchor="middle">6</text>
+<text x="392.2" y="256.2" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">+6</text>
+<line x1="369.4" y1="285.2" x2="373.2" y2="294.4" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="387.4" y="332.6" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0111</text>
+<text x="378.6" y="311.3" fill="#8fbaff" font-size="10.5" text-anchor="middle">7</text>
+<text x="363.7" y="275.3" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">+7</text>
+<line x1="330.0" y1="293.0" x2="330.0" y2="303.0" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="330.0" y="344.0" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1000</text>
+<text x="330.0" y="321.0" fill="#8fbaff" font-size="10.5" text-anchor="middle">8</text>
+<text x="330.0" y="282.0" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">−8</text>
+<line x1="290.6" y1="285.2" x2="286.8" y2="294.4" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="272.6" y="332.6" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1001</text>
+<text x="281.4" y="311.3" fill="#8fbaff" font-size="10.5" text-anchor="middle">9</text>
+<text x="296.3" y="275.3" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">−7</text>
+<line x1="257.2" y1="262.8" x2="250.1" y2="269.9" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="223.9" y="300.1" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1010</text>
+<text x="240.2" y="283.8" fill="#8fbaff" font-size="10.5" text-anchor="middle">10</text>
+<text x="267.8" y="256.2" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">−6</text>
+<line x1="234.8" y1="229.4" x2="225.6" y2="233.2" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="191.4" y="251.4" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1011</text>
+<text x="212.7" y="242.6" fill="#8fbaff" font-size="10.5" text-anchor="middle">11</text>
+<text x="248.7" y="227.7" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">−5</text>
+<line x1="227.0" y1="190.0" x2="217.0" y2="190.0" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="180.0" y="194.0" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1100</text>
+<text x="203.0" y="194.0" fill="#8fbaff" font-size="10.5" text-anchor="middle">12</text>
+<text x="242.0" y="194.0" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">−4</text>
+<line x1="234.8" y1="150.6" x2="225.6" y2="146.8" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="191.4" y="136.6" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1101</text>
+<text x="212.7" y="145.4" fill="#8fbaff" font-size="10.5" text-anchor="middle">13</text>
+<text x="248.7" y="160.3" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">−3</text>
+<line x1="257.2" y1="117.2" x2="250.1" y2="110.1" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="223.9" y="87.9" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1110</text>
+<text x="240.2" y="104.2" fill="#8fbaff" font-size="10.5" text-anchor="middle">14</text>
+<text x="267.8" y="131.8" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">−2</text>
+<line x1="290.6" y1="94.8" x2="286.8" y2="85.6" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="272.6" y="55.4" fill="#b9c0ca" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1111</text>
+<text x="281.4" y="76.7" fill="#8fbaff" font-size="10.5" text-anchor="middle">15</text>
+<text x="296.3" y="112.7" fill="#e7ebf1" font-size="11" font-weight="700" text-anchor="middle">−1</text>
+<line x1="322.2" y1="150.8" x2="297.2" y2="25.2" stroke="#5b9df9" stroke-width="2.2" stroke-dasharray="5 3"/>
+<line x1="337.8" y1="229.2" x2="362.8" y2="354.8" stroke="#9b6cf5" stroke-width="2.2" />
+<text x="285" y="31" fill="#5b9df9" font-size="11" font-weight="700" text-anchor="end">Unsigned overflow: 15 + 1 → 0</text>
+<text x="375" y="355" fill="#9b6cf5" font-size="11" font-weight="700">Signed overflow: +7 + 1 → −8</text>
+<text x="14" y="330" fill="#b9c0ca" font-size="11">Outer: bit pattern / unsigned</text>
+<text x="14" y="348" fill="#e7ebf1" font-size="11">Inner: two's complement</text>
+<text x="646" y="70" fill="#7c8593" font-size="10.5" text-anchor="end">One ring of bit patterns, two readings</text>
+</svg>
+<figcaption>Figure 2 · The "clock face" of 4-bit integers: one ring of bit patterns, read as unsigned on the outside and as two's complement inside; each kind of overflow happens at a different seam.</figcaption>
+</figure>
+<p>Why does nearly every machine choose two's complement? Figure 2 shows it: on this ring, <strong>addition is just stepping clockwise</strong>, and the number of steps is the same whether you read the slots as signed or unsigned. So addition, subtraction and multiplication can share a single hardware circuit. That is the fundamental reason two's complement won.</p>
+<p><strong>Converting between signed and unsigned keeps the bits and only changes how they are read.</strong> So −1 cast to 32-bit unsigned is <code>4294967295</code>. Here lies C's most dangerous rule: if any operand in an expression is unsigned, <strong>the signed operand is implicitly converted to unsigned</strong> before comparing. So <code>-1 &lt; 0U</code> is false. Classic traps from the book: with an unsigned <code>i</code>, <code>for (i = cnt - 1; i &gt;= 0; i--)</code> loops forever because the condition is always true; <code>strlen(s) - strlen(t) &gt; 0</code> is true whenever the lengths differ, because the result is an unsigned <code>size_t</code>.</p>
+<p>When the width changes: widening an unsigned number fills with zeros (<strong>zero extension</strong>), widening a two's-complement number copies the sign bit (<strong>sign extension</strong>), and the value is preserved either way. Truncating simply drops high bits, which is taking a remainder by a power of two, and can change the value completely.</p>
+<h3>④ Integer arithmetic: wraparound, overflow, and shifts instead of multiply and divide</h3>
+<p><strong>Unsigned addition</strong> drops the carry when the sum exceeds <code>2^w − 1</code>, which equals taking the result modulo <code>2^w</code>; detecting it is easy, since the sum comes out smaller than either operand. <strong>Two's-complement addition</strong> is bit-for-bit identical to unsigned addition, but overflow comes in two flavors: two positives adding to a negative (positive overflow), and two negatives adding to a nonnegative (negative overflow). <strong>Multiplication</strong> is the same story: truncated to <code>w</code> bits, signed and unsigned products have identical bit patterns.</p>
+<p>Wraparound is counterintuitive, yet integer arithmetic keeps a very useful property: <strong>it is still commutative, associative and distributive</strong> (mathematically, a ring). Intermediate overflow doesn't matter as long as the final result fits in range; the answer is still right. That is why compilers dare to reorder integer arithmetic aggressively.</p>
+<p>The book also covers two tricks compilers use. Multiplying by a constant becomes shifts plus adds, so <code>x * 14</code> turns into <code>(x &lt;&lt; 4) - (x &lt;&lt; 1)</code>: integer multiply historically took 10 or more clock cycles, and still takes 3 on Haswell, while a shift or add takes 1. Dividing by a power of two becomes a right shift, but negative numbers need a bias added first, or the result rounds down instead of toward zero: <code>-7 / 2</code> should be −3, but a plain shift gives −4. Integer division is slow, typically 30 or more cycles.</p>
+<h3>⑤ Floating point: the three cases of IEEE 754</h3>
+<p>Binary fractions, like decimal ones, have numbers they can't write: decimal never finishes 1/3, binary never finishes <code>0.1</code>. <strong>IEEE 754</strong> (1985, chiefly designed by William Kahan) writes a number as <code>V = (−1)^s × M × 2^E</code>: a sign bit <code>s</code>, a significand <code>M</code> and an exponent <code>E</code>, each encoded in its own field. Single-precision <code>float</code> uses 1 + 8 + 23 bits, double-precision <code>double</code> uses 1 + 11 + 52.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 270" xmlns="http://www.w3.org/2000/svg">
+<text x="40" y="28" fill="#e7ebf1" font-size="12" font-weight="700">Single (float) · 32 bits</text>
+<rect x="40" y="36" width="34" height="36" rx="5" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.6"/>
+<rect x="74" y="36" width="110" height="36" rx="5" fill="rgba(123,132,247,0.2)" stroke="#7b84f7" stroke-width="1.4"/>
+<rect x="184" y="36" width="436" height="36" rx="5" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="57" y="59" fill="#e7ebf1" font-size="11" text-anchor="middle">s</text>
+<text x="129.0" y="59" fill="#e7ebf1" font-size="11" text-anchor="middle">exponent · 8</text>
+<text x="402.0" y="59" fill="#e7ebf1" font-size="11" text-anchor="middle">fraction · 23</text>
+<text x="40" y="102" fill="#e7ebf1" font-size="12" font-weight="700">Double · 64 bits</text>
+<rect x="40" y="110" width="34" height="36" rx="5" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.6"/>
+<rect x="74" y="110" width="150" height="36" rx="5" fill="rgba(123,132,247,0.2)" stroke="#7b84f7" stroke-width="1.4"/>
+<rect x="224" y="110" width="396" height="36" rx="5" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="57" y="133" fill="#e7ebf1" font-size="11" text-anchor="middle">s</text>
+<text x="149.0" y="133" fill="#e7ebf1" font-size="11" text-anchor="middle">exponent · 11</text>
+<text x="422.0" y="133" fill="#e7ebf1" font-size="11" text-anchor="middle">fraction · 52</text>
+<text x="330" y="178" fill="#8fbaff" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">value = (−1)^s × M × 2^E</text>
+<line x1="40" y1="225" x2="620" y2="225" stroke="#7c8593" stroke-width="1.2"/>
+<line x1="40" y1="217" x2="40" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="45" y1="217" x2="45" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="50" y1="217" x2="50" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="55" y1="217" x2="55" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="60" y1="217" x2="60" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="70" y1="217" x2="70" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="80" y1="217" x2="80" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="90" y1="217" x2="90" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="100" y1="217" x2="100" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="120" y1="217" x2="120" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="140" y1="217" x2="140" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="160" y1="217" x2="160" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="180" y1="217" x2="180" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="220" y1="217" x2="220" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="260" y1="217" x2="260" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="300" y1="217" x2="300" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="340" y1="217" x2="340" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="420" y1="217" x2="420" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="500" y1="217" x2="500" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<line x1="580" y1="217" x2="580" y2="233" stroke="#5b9df9" stroke-width="1.4"/>
+<text x="40" y="249" fill="#b9c0ca" font-size="10.5" text-anchor="middle">0</text>
+<text x="70" y="209" fill="#8fbaff" font-size="10.5">denser near zero</text>
+<text x="620" y="249" fill="#8fbaff" font-size="10.5" text-anchor="end">farther from zero, gaps grow</text>
+</svg>
+<figcaption>Figure 3 · Top: the three-field layout of single and double precision. Bottom: representable numbers are densest near zero, and the gap between neighbors grows as you move away.</figcaption>
+</figure>
+<p>The value of the exponent field picks one of three cases:</p>
+<ul>
+<li><strong>Normalized values</strong>: exponent bits neither all 0 nor all 1. The leading bit of the significand is implied to be 1 and not stored, a free extra bit of precision; the exponent is the field minus a bias (127 for single, 1023 for double), so the field can be stored as unsigned.</li>
+<li><strong>Denormalized values</strong>: exponent bits all 0. They represent 0 (hence both +0 and −0) and numbers very close to 0, letting values <strong>underflow gradually</strong> instead of dropping straight to 0.</li>
+<li><strong>Special values</strong>: exponent bits all 1. A zero fraction means plus or minus infinity; a nonzero one means <strong>NaN</strong>, "not a number", such as the result of <code>sqrt(-1)</code>.</li>
+</ul>
+<p>A neat property of the encoding: read the bit pattern of a positive float as an unsigned integer and <strong>the ordering matches numeric order</strong>, so comparisons can be done almost entirely with integer hardware.</p>
+<p><strong>Rounding</strong>: the default is round-to-even. When a value sits exactly halfway between two candidates, pick the one whose lowest bit is even, so both 1.5 and 2.5 round to 2. Why not always round up? Over large data sets, always rounding up biases the average upward; round-to-even goes up half the time and down half the time, so it is statistically unbiased.</p>
+<p><strong>Floating-point addition is not associative</strong>: <code>(3.14 + 1e10) - 1e10</code> gives 0, while <code>3.14 + (1e10 - 1e10)</code> gives 3.14. The reason is the bottom half of Figure 3: near 1e10 the gap between neighboring representable numbers is already larger than 3.14, so rounding swallows the small number. Distributivity fails too. So compilers <strong>don't dare</strong> reorder floating-point expressions freely, or results could change. Contrast with integers: floating-point overflow doesn't wrap but goes to infinity; <code>x * x &gt;= 0</code> always holds for floats (NaN aside) yet can fail for <code>int</code>.</p>
+<p><strong>Conversions in C</strong>: <code>int</code> to <code>double</code> is exact; <code>int</code> to <code>float</code> may round (above 2 to the 24); floating point to <code>int</code> truncates toward zero, and when out of range the result is undefined; on x86 you get the minimum integer <code>0x80000000</code>.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/payments-day17.en.html" target="_blank" rel="noopener">System Design · Day 17 Payments</a> — "store amounts as integer cents, never as float", placed inside a ledger design handling ten million transactions a day</aside>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · Storing an integer: which type</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Choice</th><th>Range</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>32-bit signed <code>int</code></th><td>about ±2.1 billion</td><td>loop indices, counts known to stay small</td><td>flips negative at 2.1 billion; signed overflow is undefined behavior in C</td></tr>
+<tr><th><code>unsigned</code></th><td>0 to about 4.3 billion</td><td>bit patterns, masks, modular arithmetic (hashing)</td><td><strong>implicit conversion when mixed with signed</strong>, so <code>-1</code> becomes the maximum; subtraction easily wraps to a huge positive</td></tr>
+<tr><th>64-bit <code>int64_t</code></th><td>about ±9.2 × 10¹⁸</td><td>IDs, byte counts, nanosecond timestamps, counters that may grow</td><td>twice the space; still has a ceiling, just a distant one</td></tr>
+<tr><th>Arbitrary precision (e.g. Python int)</th><td>limited only by memory</td><td>cryptography, exact math</td><td>every operation allocates and loops, one to two orders of magnitude slower</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Storing a fraction: trading precision, range and speed</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Choice</th><th>Significant digits</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th><code>float</code> (32-bit)</th><td>about 7 decimal</td><td>graphics, sensors, bulk data that tolerates imprecision</td><td>not every integer above 2 to the 24 is exact; accumulation error is visible</td></tr>
+<tr><th><code>double</code> (64-bit)</th><td>about 15–16</td><td>the default for science and statistics</td><td>still can't represent 0.1 exactly; not associative, so summation order changes results</td></tr>
+<tr><th>Integer fixed point (e.g. cents)</th><td>exact</td><td><strong>money</strong>, billing, reconciliation</td><td>you manage units and rounding rules yourself; currency conversion still needs an agreed precision</td></tr>
+<tr><th>Decimal types (e.g. SQL <code>DECIMAL</code>)</th><td>exact to the declared precision</td><td>money and reports in databases</td><td>mostly implemented in software, slower than hardware floating point</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 3 · When overflow happens, what should the language do</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Policy</th><th>Examples</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Silent wraparound</th><td>C unsigned, Java <code>int</code></td><td>fast, but errors are silent</td></tr>
+<tr><th>Undefined behavior</th><td>signed overflow in C / C++</td><td>enables optimizations, and may delete the overflow check you wrote</td></tr>
+<tr><th>Runtime check</th><td>Rust debug builds panic; Java's <code>Math.addExact</code> throws</td><td>one extra test per operation</td></tr>
+<tr><th>Grow automatically</th><td>Python <code>int</code></td><td>no overflow, but slow with unpredictable memory use</td></tr>
+</tbody></table></div>
+<p>Rule of thumb: <strong>estimate how large the number can ever get, then leave at least an order of magnitude of headroom</strong>; don't reach for unsigned just to say "never negative"; money never goes into floating point.</p>
+<h2>Why it matters / in real systems</h2>
+<p>Width limits show up in every system design: Twitter's Snowflake uses 64-bit IDs; migrating an auto-increment primary key from <code>INT</code> to <code>BIGINT</code> is a classic source of big-table migration incidents; Unix timestamps stored as 32-bit signed seconds overflow in January 2038; network protocols and serialization formats like Protocol Buffers must pin down byte order. Interview staples such as "average two large numbers", "detect addition overflow" and "why isn't 0.1 + 0.2 equal to 0.3" come straight from this chapter.</p>
+<div class="ev">
+<div class="evh">Industry evidence · what companies said publicly</div>
+<ul>
+<li><strong>Google (2006)</strong>: Joshua Bloch wrote that in the binary search he wrote for the JDK, <code>int mid = (low + high) / 2;</code> overflows to a negative when low + high exceeds 2 to the 31 minus 1, and the bug lay "in wait for nine years or so" before it was reported; arrays of 2 to the 30 elements (about a billion) trigger it, which is "common these days at Google". The fix: <code>low + ((high - low) / 2)</code>.<span class="src"> Google Research Blog, <a href="https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/" target="_blank" rel="noopener">Nearly All Binary Searches and Mergesorts are Broken</a>, 2006</span></li>
+<li><strong>Google C++ Style Guide</strong>: says not to use unsigned types like <code>uint32_t</code> to express "this number will never be negative", because unsigned arithmetic wraps modulo 2 to the N, which "means that a significant class of bugs cannot be diagnosed by the compiler"; it adds that mixing signedness "is responsible for an equally large class of problems".<span class="src"> Google, <a href="https://google.github.io/styleguide/cppguide.html#Integer_Types" target="_blank" rel="noopener">Google C++ Style Guide · Integer Types</a></span></li>
+<li><strong>ESA (1996)</strong>: Ariane 5's maiden flight lost guidance and attitude information 37 seconds after main engine ignition began and self-destructed; the inquiry board traced it to "specification and design errors in the software of the inertial reference system". An aside in the book gives the mechanism: converting a 64-bit floating-point number to a 16-bit signed integer overflowed.<span class="src"> ESA, <a href="https://www.esa.int/Newsroom/Press_Releases/Ariane_501_-_Presentation_of_Inquiry_Board_report" target="_blank" rel="noopener">Ariane 501 - Presentation of Inquiry Board report</a>, 1996</span></li>
+<li><strong>Rust (2014)</strong>: RFC 560 changed integer overflow from "defined as wrapping" to "a program error": debug builds must check and panic, and wrapping must be requested explicitly, because overflow "is known to be a common source of error in other languages".<span class="src"> Rust RFC 560, <a href="https://rust-lang.github.io/rfcs/0560-integer-overflow.html" target="_blank" rel="noopener">Integer overflow</a>, 2014</span></li>
+</ul>
+</div>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"Unsigned is safer because it can't be negative"</strong>: the opposite; <code>0 - 1</code> becomes 4.3 billion and the length check is bypassed. Google's style guide explicitly rejects this use.</li>
+<li><strong>"Signed overflow just wraps"</strong>: the book describes the machine's two's-complement wraparound, but the C/C++ standards make signed overflow undefined behavior, so the optimizer may assume <code>x + 1 &gt; x</code> always holds and delete an after-the-fact overflow check. To check, test <strong>before</strong> the operation.</li>
+<li><strong>"Floating point is imprecise, so it's random"</strong>: IEEE 754 is deterministic; the same sequence of operations gives the same result. Nondeterminism comes from <strong>changing the order</strong>, as in parallel summation.</li>
+<li><strong>"Compare floats with <code>==</code>"</strong>: compare whether the difference is within a tolerance instead.</li>
+<li><strong>"<code>-x</code> always has the opposite sign of <code>x</code>"</strong>: negating the minimum integer gives itself, and <code>abs(INT_MIN)</code> is still negative.</li>
+<li><strong>Era limits and what came after</strong>: when the book was written, the C standard still allowed sign-magnitude and ones' complement; C++20 and C23 now require two's complement for signed integers, though overflow remains undefined behavior. With the rise of machine learning, narrower formats such as bfloat16 and FP8 trade precision for speed and memory, and the chapter's "significant bits + exponent" frame applies just the same.</li>
+</ul>
+<h2>Takeaways</h2>
+<div class="tl">
+<p>① Numbers in a computer are finite-width approximations: integers wrap, floating point rounds.</p>
+<p>② Memory is byte-addressed; big endian puts the high byte at the low address, little endian the reverse; x86 is little endian, network byte order is big endian.</p>
+<p>③ Two's complement gives the top bit a negative weight; the range is asymmetric, and negating the minimum gives itself.</p>
+<p>④ Two's-complement add, subtract and multiply are bit-identical to unsigned, so hardware shares one circuit.</p>
+<p>⑤ Signed/unsigned casts change the reading, not the bits; when C mixes them, signed becomes unsigned, so <code>-1 &lt; 0U</code> is false.</p>
+<p>⑥ Integer arithmetic stays associative and distributive; floating point does not, so compilers won't reorder it.</p>
+<p>⑦ IEEE 754: <code>V = (−1)^s × M × 2^E</code>, with normalized, denormalized and special cases; round-to-even by default.</p>
+<p>⑧ Choosing: 64 bits for counters that may grow, integer cents or DECIMAL for money, and no unsigned just to mean "non-negative".</p>
+<p>⑨ Real lessons: the JDK binary-search overflow hid for nine years; Ariane 5 was lost to a float-to-16-bit-integer overflow.</p>
+</div>
+</div>
+<footer>Book Deep Read · reading this page ≈ getting the core of the chapter; for the full cases and extensions, go back to the book.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>
