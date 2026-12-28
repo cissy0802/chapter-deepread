@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP Chapter 3 · Machine-Level Representation of Programs: registers, stack frames, calling conventions, and buffer overflows — Book Deep Read 241</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · CSAPP · Chapter 3</p>
+<h1>Machine-Level Representation of Programs: What C Really Becomes on x86-64</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 3 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch03-machine-level-representation-book241.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>Every program you use, from a chat app to a tiny game, ends up as a list of tiny commands the processor understands. This chapter lifts the lid on that translation: <strong>what does ordinary code actually turn into once it reaches the chip?</strong></p>
+<h2>An analogy</h2>
+<p>Picture the processor as a cook. Within arm's reach are a dozen or so <strong>small trays</strong>, instant to grab from. Behind the cook is a <strong>huge warehouse</strong> that holds everything, but every visit means a walk. The cook's job is monotonous: take something from a tray or the warehouse, do a little work, put it back, read the next recipe card. A "program" is a stack of such cards, plus a few that say "if the pot is boiling, jump to card 12."</p>
+<h2>Why was this hard?</h2>
+<p>Programmers think "call a helper, then come back." The cook only knows recipe cards. <strong>How does the cook remember which step of the main dish to return to after finishing a side dish?</strong> And what if the side dish calls another side dish? Get this wrong and the program jumps around at random. Worse, if someone can quietly change the "where to return" note, they can make the cook do whatever they want.</p>
+<h2>How does it work?</h2>
+<p><strong>A pile of sticky notes.</strong> Before starting a side dish, the cook writes "afterwards, go back to step 5" on a note and puts it on top of a pile. When the side dish is done, the cook peels off the top note and follows it. A side dish inside a side dish just adds another note. The last one called is the first one back, so the order never gets mixed up.</p>
+<p><strong>Ingredients go on trays.</strong> The first few things handed to a side dish sit on agreed-upon trays, so nobody has to walk to the warehouse. That is why calls are fast.</p>
+<p><strong>The weak spot: writing past the box.</strong> Next to the notes sits the side dish's own scratch box. If someone writes more into the box than it can hold, the writing spills onto the neighbouring "where to return" note. Attackers use exactly this trick to change "go back to step 5" into "go run the cards I slipped in."</p>
+<p><strong>Later defences</strong>: put the pile in a different spot each time so nobody can guess where it is; stick a fragile seal between the box and the note and check it before going back; and declare that anything written on scratch paper can never be followed as a recipe.</p>
+<h2>What it brings / how to choose</h2>
+<p>Once you see this layer, you understand why some code is fast and some slow, why an innocent-looking "read one line of input" can hand a whole server to an attacker, and what those odd symbols in a debugger mean. <strong>The catch: the mechanism was built for speed, and safety was bolted on later in layers, each of which cleverer attacks can partly get around.</strong></p>
+<h2>One line to remember</h2>
+<p>On the chip, a program is <strong>trays, a warehouse, and a pile of "where to return" notes</strong>; write past a box and someone can rewrite the note.</p>
+<p class="switch-hint">Want the roles of the 16 registers, the calling convention, stack frame layout, why a conditional move can beat a branch, and what canaries, randomization and non-executable stacks each stop? <a data-mode="deep">→ Switch to Deep</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">You think C is already "low level," but the compiler hides three things from you: <strong>registers, condition codes and the run-time stack</strong>. This chapter lays them out. Control flow becomes jumps, a function call becomes a convention of passing arguments in registers and saving the return address on the stack, and arrays and structs become address arithmetic. Only at this level can you read compiler output, predict what is fast, and see <strong>why a buffer overflow can hijack a whole program</strong>.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Instruction set architecture (ISA)</strong>: the instructions and state a processor promises to support; the contract between software and hardware, such as x86-64 or ARM.</li>
+<li><strong>Assembly</strong>: the text form of machine instructions, roughly one line per instruction. GCC uses AT&amp;T syntax by default: source first, destination last.</li>
+<li><strong>Register</strong>: one of a handful of storage slots inside the processor, readable and writable in a single cycle, far faster than memory.</li>
+<li><strong>Program counter (PC)</strong>: holds the address of the next instruction; called <code>%rip</code> on x86-64.</li>
+<li><strong>Stack</strong>: a last-in, first-out region of memory; on x86-64 it grows from high addresses toward low ones.</li>
+<li><strong>Address / pointer</strong>: the number of a byte in memory; a pointer is a variable that holds an address.</li>
+<li><strong>Optimization level</strong>: flags such as <code>-Og</code> or <code>-O2</code>; higher levels rewrite code more aggressively, making assembly harder to map back to source.</li>
+<li><strong>Exploit</strong>: a technique that uses a program defect to make it do what the attacker wants.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 3 of the book and its longest, in Part I, "Program Structure and Execution." It builds on Chapter 2's bit-level representations and leads into Chapter 4, which takes apart a processor using the simplified Y86-64, and Chapter 5 on performance optimization. In practice it maps to reading disassembly and crash stacks, performance tuning, and the root cause of C/C++ security holes.</p>
+<h2>The problem this chapter tackles</h2>
+<p>High-level languages abstract away machine details, which is usually a good thing. The book gives three reasons to look one level down anyway: <strong>to understand which optimizations the compiler performs and spot inefficiencies; to understand run-time behaviour the language hides, such as where shared variables actually live under concurrency; and to understand security vulnerabilities</strong>. The last is the sharpest: C never checks array bounds, and local arrays on the stack sit right next to the return address.</p>
+<p>What happens if you ignore it: the Internet worm of November 1988 spread by exploiting a buffer overflow in a call to <code>gets</code> inside the <code>finger</code> daemon, infecting a large share of the machines then on the Internet within a short time. More than thirty years later, memory-safety bugs are still the majority of serious vulnerabilities at large vendors (see §6).</p>
+<h2>Core ideas, in depth</h2>
+<h3>① The machine state a programmer can see</h3>
+<p>x86-64 comes from a long compatibility chain: the 16-bit 8086 of 1978, the 32-bit i386 of 1985, and the 64-bit extension AMD introduced in 2003. From an assembly programmer's view, things invisible in C but always present in the machine include the program counter <code>%rip</code>; <strong>16 general-purpose 64-bit registers</strong>; <strong>condition codes</strong> describing the most recent arithmetic result; and a set of registers for floating-point and vector data. Memory is just one big byte-addressed array with all type information gone: integers, pointers and arrays are all just bytes to the machine.</p>
+<p>Instructions carry a size suffix: <code>b</code> (1 byte), <code>w</code> (2), <code>l</code> (4), <code>q</code> (8). One register can be accessed at several widths: the low 32 bits of <code>%rax</code> are <code>%eax</code>, the low 16 are <code>%ax</code>, the low 8 are <code>%al</code>. One detail: writing the low 32 bits zeroes the upper 32, while writing 8 or 16 bits leaves the upper bits alone.</p>
+<figure>
+<svg viewBox="0 0 660 290" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="40" y="24" fill="#e7ebf1" font-size="12" font-weight="700">One register, four widths</text>
+<rect x="60" y="34" width="560" height="22" rx="4" fill="rgba(91,157,249,0.12)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="340" y="50" fill="#e7ebf1" font-size="11" font-family="SF Mono,Menlo,monospace" text-anchor="middle">%rax · 64 bits</text>
+<rect x="340" y="60" width="280" height="22" rx="4" fill="rgba(91,157,249,0.18)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="480" y="76" fill="#e7ebf1" font-size="11" font-family="SF Mono,Menlo,monospace" text-anchor="middle">%eax · 32</text>
+<rect x="480" y="86" width="140" height="22" rx="4" fill="rgba(123,132,247,0.22)" stroke="#7b84f7" stroke-width="1.2"/>
+<text x="550" y="102" fill="#e7ebf1" font-size="11" font-family="SF Mono,Menlo,monospace" text-anchor="middle">%ax · 16</text>
+<rect x="550" y="112" width="70" height="22" rx="4" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.4"/>
+<text x="585" y="128" fill="#e7ebf1" font-size="11" font-family="SF Mono,Menlo,monospace" text-anchor="middle">%al · 8</text>
+<text x="40" y="168" fill="#8fbaff" font-size="11.5" font-weight="700">Integer arguments 1–6</text>
+<text x="470" y="168" fill="#8fbaff" font-size="11.5" font-weight="700">Return</text>
+<text x="545" y="168" fill="#8fbaff" font-size="11.5" font-weight="700">Stack ptr</text>
+<g font-family="SF Mono,Menlo,monospace" font-size="12" text-anchor="middle" fill="#e7ebf1">
+<rect x="40" y="176" width="62" height="30" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="71" y="196">%rdi</text>
+<rect x="110" y="176" width="62" height="30" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="141" y="196">%rsi</text>
+<rect x="180" y="176" width="62" height="30" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="211" y="196">%rdx</text>
+<rect x="250" y="176" width="62" height="30" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="281" y="196">%rcx</text>
+<rect x="320" y="176" width="62" height="30" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="351" y="196">%r8</text>
+<rect x="390" y="176" width="62" height="30" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="421" y="196">%r9</text>
+<rect x="470" y="176" width="62" height="30" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="501" y="196">%rax</text>
+<rect x="545" y="176" width="62" height="30" rx="6" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.9"/><text x="576" y="196">%rsp</text>
+</g>
+<text x="40" y="234" fill="#8fbaff" font-size="11.5" font-weight="700">Callee-saved (save before use, restore after)</text>
+<text x="470" y="234" fill="#8fbaff" font-size="11.5" font-weight="700">Caller-saved (scratch)</text>
+<g font-family="SF Mono,Menlo,monospace" font-size="12" text-anchor="middle" fill="#e7ebf1">
+<rect x="40" y="242" width="62" height="30" rx="6" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.3"/><text x="71" y="262">%rbx</text>
+<rect x="110" y="242" width="62" height="30" rx="6" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.3"/><text x="141" y="262">%rbp</text>
+<rect x="180" y="242" width="62" height="30" rx="6" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.3"/><text x="211" y="262">%r12</text>
+<rect x="250" y="242" width="62" height="30" rx="6" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.3"/><text x="281" y="262">%r13</text>
+<rect x="320" y="242" width="62" height="30" rx="6" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.3"/><text x="351" y="262">%r14</text>
+<rect x="390" y="242" width="62" height="30" rx="6" fill="rgba(155,108,245,0.18)" stroke="#9b6cf5" stroke-width="1.3"/><text x="421" y="262">%r15</text>
+<rect x="470" y="242" width="62" height="30" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593" stroke-width="1.2"/><text x="501" y="262">%r10</text>
+<rect x="545" y="242" width="62" height="30" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593" stroke-width="1.2"/><text x="576" y="262">%r11</text>
+</g>
+</svg>
+<figcaption>Figure 1 · Top: the four width names of one register. Bottom: the conventional roles of the 16 registers (argument and return registers are also caller-saved).</figcaption>
+</figure>
+<h3>② Operands and leaq: address arithmetic built into the hardware</h3>
+<p>Operands come in three kinds: immediates <code>$8</code>, registers <code>%rax</code>, and memory references. The most general memory form is <code>Imm(rb, ri, s)</code>, meaning "address = constant + base register + index register × s," where <code>s</code> can only be 1, 2, 4 or 8. Those are exactly the sizes of char, short, int and long/pointer, so <code>A[i]</code> takes one instruction: <code>movl (%rdx,%rcx,4), %eax</code> reads "load 4 bytes from A's address plus 4 times i."</p>
+<p><code>leaq</code> (load effective address) computes an address with the same formula but <strong>never touches memory</strong>; it just writes the result to a register. Compilers use it for plain arithmetic: <code>leaq (%rdi,%rdi,2), %rax</code> is <code>x * 3</code>, a multiply-add in one instruction. A screen full of <code>leaq</code> is usually arithmetic, not address-taking.</p>
+<h3>③ Control: condition codes, jumps, conditional moves and jump tables</h3>
+<p>Arithmetic instructions set four <strong>condition codes</strong> as a side effect: carry CF, zero ZF, sign SF and overflow OF. <code>cmp</code> and <code>test</code> set the codes without storing a result, and a conditional jump follows, so <code>if</code> becomes "compare, then skip." Jump targets are usually encoded <strong>relative to the current PC</strong>, so code still works after being moved to another address. Loops are just jumps too: under <code>-Og</code> a <code>while</code> loop often compiles to "jump to the test in the middle," and under <code>-O1</code> to "test once, then run as a do-while."</p>
+<p>The counter-intuitive part: <strong>computing both branches can be faster</strong>. Modern processors use pipelining to start later instructions early, so at a branch they must guess which way it goes. A wrong guess throws away the work already done, a penalty the book puts at about 15–30 clock cycles. If a branch is as random as a coin flip, half the time you pay that penalty. A <strong>conditional move</strong> (<code>cmov</code>) computes both results and then picks one using the condition codes: no guessing, steady timing. It has a precondition, though: evaluating both sides must be cheap and safe. For code like <code>p ? *p : 0</code>, dereferencing a null pointer up front would crash, so the compiler must use a branch.</p>
+<p>When a <code>switch</code> has many cases with fairly dense values, it compiles to a <strong>jump table</strong>: an array of code addresses indexed by the case value, so one lookup jumps straight to the right code regardless of how many cases there are.</p>
+<h3>④ Procedure calls: stack frames and the calling convention (the heart of the chapter)</h3>
+<p>A function call has to solve three problems at once: <strong>passing control</strong> (go there and come back), <strong>passing data</strong> (arguments and return value), and <strong>allocating and freeing local variables</strong>. The x86-64 answer is "registers first, stack as fallback."</p>
+<figure>
+<svg viewBox="0 0 660 400" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b9df9"/></marker></defs>
+<text x="135" y="50" fill="#7c8593" font-size="11" text-anchor="end">High addr</text>
+<text x="135" y="320" fill="#7c8593" font-size="11" text-anchor="end">Low addr</text>
+<line x1="150" y1="58" x2="150" y2="312" stroke="#5b9df9" stroke-width="1.4" marker-end="url(#a1)"/>
+<text x="135" y="190" fill="#8fbaff" font-size="11" text-anchor="end">Stack</text>
+<text x="135" y="206" fill="#8fbaff" font-size="11" text-anchor="end">grows down</text>
+<g font-size="11.5" text-anchor="middle" fill="#e7ebf1">
+<rect x="180" y="40" width="270" height="40" rx="6" fill="rgba(255,255,255,0.02)" stroke="#3a3f47" stroke-dasharray="4 3"/><text x="315" y="65" fill="#7c8593">Earlier frames…</text>
+<rect x="180" y="80" width="270" height="40" rx="6" fill="rgba(91,157,249,0.1)" stroke="#5b9df9" stroke-width="1.2"/><text x="315" y="105">P's locals and saved registers</text>
+<rect x="180" y="120" width="270" height="40" rx="6" fill="rgba(91,157,249,0.1)" stroke="#5b9df9" stroke-width="1.2"/><text x="315" y="145">Arguments 7…n (only if more than 6)</text>
+<rect x="180" y="160" width="270" height="40" rx="6" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.9"/><text x="315" y="185" font-weight="700">Return address (pushed by call)</text>
+<rect x="180" y="200" width="270" height="40" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="315" y="225">Callee-saved registers saved by Q</text>
+<rect x="180" y="240" width="270" height="40" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="315" y="265">Q's locals (arrays, address-taken vars)</text>
+<rect x="180" y="280" width="270" height="40" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="315" y="305">Argument area for Q's next call</text>
+</g>
+<path d="M462,82 h8 v116 h-8" fill="none" stroke="#8fbaff" stroke-width="1.3"/>
+<text x="482" y="145" fill="#8fbaff" font-size="12" font-weight="700">Frame of caller P</text>
+<path d="M462,202 h8 v116 h-8" fill="none" stroke="#9b6cf5" stroke-width="1.3"/>
+<text x="482" y="265" fill="#c3a8ff" font-size="12" font-weight="700">Frame of callee Q</text>
+<line x1="560" y1="330" x2="456" y2="322" stroke="#9b6cf5" stroke-width="1.4" marker-end="url(#a1)"/>
+<text x="566" y="336" fill="#e7ebf1" font-size="11.5" font-family="SF Mono,Menlo,monospace">%rsp</text>
+<text x="180" y="360" fill="#b9c0ca" font-size="11.5">call Q: push the address of the next instruction, then jump to Q</text>
+<text x="180" y="382" fill="#b9c0ca" font-size="11.5">ret: pop the return address off the stack and resume in P</text>
+</svg>
+<figcaption>Figure 2 · The run-time stack: each call grows a new frame at the top, and the return address sits right between caller and callee.</figcaption>
+</figure>
+<p><strong>Control</strong>: <code>call Q</code> pushes the address of the next instruction and jumps to Q; <code>ret</code> pops that address and jumps back. <strong>Data</strong>: the first six integer or pointer arguments go in <code>%rdi, %rsi, %rdx, %rcx, %r8, %r9</code>, and only the rest go on the stack; the return value goes in <code>%rax</code>; floating-point arguments use <code>%xmm0</code>–<code>%xmm7</code>. <strong>Locals</strong> live in registers whenever possible. Only three cases force them onto the stack: not enough registers; the variable's address is taken (<code>&amp;x</code> needs a real memory address); and arrays or structs. That is why many leaf functions, which call nothing else, <strong>need no stack frame at all</strong>.</p>
+<p>All functions share the same registers, so there is a division of labour. <strong>Callee-saved</strong> registers (<code>%rbx, %rbp, %r12</code>–<code>%r15</code>) may be used by Q only if it first saves them in its own frame and restores them before returning. The rest are <strong>caller-saved</strong>: if P wants a value to survive a call, P saves it. Why split them? Each scheme alone wastes work; with half and half, the compiler puts values that must live across calls in the first group and temporaries in the second.</p>
+<p>The beauty of the convention is that <strong>recursion needs no special handling</strong>: every call gets its own frame, and frames do not interfere. The cost is that stack space is limited, commonly 8 MB for the main thread on Linux by default, so recursion that is too deep overflows the stack.</p>
+<h3>⑤ Data layout: arrays, structs and alignment</h3>
+<p>An array of N elements of type T is stored contiguously, and the address of <code>A[i]</code> is "start + i × element size"; C pointer arithmetic does that multiplication for you. Two-dimensional arrays are stored in <strong>row-major</strong> order: <code>A[i][j]</code> is j elements past the start of row i. Walking by rows follows memory; walking by columns hops around it, which foreshadows cache locality in Chapter 6.</p>
+<p>Struct fields are laid out in declaration order, and the compiler only tracks each field's offset. So that hardware can read a value in one go, x86-64 wants a K-byte primitive at an address that is a multiple of K, which forces <strong>padding</strong>: the book's <code>struct {int i; char c; int j;}</code> takes 12 bytes, not 9. Ordering fields from largest to smallest often removes the padding.</p>
+<h3>⑥ Buffer overflow: why an out-of-bounds write can hijack a program</h3>
+<p>Put ④ and ⑤ together and trouble follows: local arrays live on the stack right next to saved state and the return address; C does not check bounds; and functions like <code>gets</code> have no idea how big the buffer is, so they write as much as they read.</p>
+<figure>
+<svg viewBox="0 0 660 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b6cf5"/></marker></defs>
+<g font-size="11.5" text-anchor="middle" fill="#e7ebf1">
+<rect x="70" y="30" width="190" height="40" rx="6" fill="rgba(255,255,255,0.02)" stroke="#3a3f47" stroke-dasharray="4 3"/><text x="165" y="55" fill="#7c8593">Caller's frame</text>
+<rect x="70" y="70" width="190" height="40" rx="6" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.9"/><text x="165" y="95" font-weight="700">Return address · 8 bytes</text>
+<rect x="70" y="110" width="190" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="#7c8593" stroke-width="1.1"/><text x="165" y="135" fill="#b9c0ca">Unused · 16 bytes</text>
+<rect x="70" y="150" width="190" height="40" rx="6" fill="rgba(91,157,249,0.15)" stroke="#5b9df9" stroke-width="1.4"/><text x="165" y="175" font-family="SF Mono,Menlo,monospace">char buf[8]</text>
+</g>
+<line x1="48" y1="186" x2="48" y2="40" stroke="#9b6cf5" stroke-width="1.6" marker-end="url(#a2)"/>
+<text x="70" y="214" fill="#e7ebf1" font-size="11.5" font-family="SF Mono,Menlo,monospace">%rsp → buf</text>
+<text x="70" y="236" fill="#8fbaff" font-size="11">Left arrow: direction gets writes, toward higher addresses</text>
+<g font-size="11.5">
+<text x="280" y="55" fill="#b9c0ca">Input ≥ 32 bytes: corrupts the caller's state</text>
+<text x="280" y="95" fill="#c3a8ff" font-weight="700">Input 24–31 bytes: overwrites the return address</text>
+<text x="280" y="110" fill="#c3a8ff">so ret jumps wherever the attacker chose</text>
+<text x="280" y="135" fill="#b9c0ca">Input 8–23 bytes: lands in unused space, harmless</text>
+<text x="280" y="175" fill="#b9c0ca">Input ≤ 7 chars (plus terminating 0): safe</text>
+</g>
+</svg>
+<figcaption>Figure 3 · The stack of the book's echo function: writing up from the 8-byte buf, past the unused space, hits the return address.</figcaption>
+</figure>
+<p>The book's <code>echo</code> has a single 8-byte <code>buf</code>, and the compiler gives it a 24-byte frame. More than 23 characters of input and the return address is overwritten. An attacker puts <strong>a piece of machine code (exploit code) plus an address pointing to it</strong> into the input; when <code>ret</code> runs, control is handed over.</p>
+<p>The book's three lines of defence are all on by default on Linux:</p>
+<ul>
+<li><strong>Stack randomization</strong>: put the stack somewhere different on every run, so the attacker cannot guess where the injected code is. The counter is a long run of no-op instructions in front of the code (a nop sled): hitting anywhere in it slides into the exploit. The book estimates the stack address varies over about <code>2^32</code> on 64-bit Linux, so even a 256-byte sled needs about 16 million attempts. This is one form of address-space layout randomization (ASLR).</li>
+<li><strong>Stack protector / canary</strong>: GCC places a value, randomly generated on each run, between buf and the saved state, and checks it before returning; if it changed, the program aborts. It costs only a few instructions.</li>
+<li><strong>Limiting executable regions</strong>: hardware adds a "no-execute" flag to memory pages (NX on AMD, XD on Intel), so bytes written onto the stack cannot run as instructions.</li>
+</ul>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/security-day24.en.html" target="_blank" rel="noopener">System Design · Day 24 Security Fundamentals</a> — scaling "never trust input" from one buffer on the stack to a whole service: authentication, authorization, key management and defence in depth</aside>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · Three ways a compiler can translate the same if / switch</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Strategy</th><th>How</th><th>When it wins</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Conditional jump</th><td>Compare, then skip the side not taken</td><td>Predictable branches (loop tests, error checks)</td><td>A misprediction wastes about 15–30 cycles; costly when the direction is random</td></tr>
+<tr><th>Conditional move <code>cmov</code></th><td>Compute both sides, select by condition code</td><td>Both sides cheap, direction unpredictable</td><td>Both sides always run; impossible with side effects or possible faults (null pointers)</td></tr>
+<tr><th>Jump table</th><td>Use the case value as an index, jump directly</td><td>Many cases with dense values</td><td>The table takes space; sparse values waste it, so the compiler falls back to a chain of compares</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Where a variable lives</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Location</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Register</th><td>Scalar locals, first 6 arguments, return value</td><td>Only 16; surviving a call means taking a callee-saved register or spilling to the stack</td></tr>
+<tr><th>Stack frame</th><td>Arrays, structs, address-taken variables, extra arguments</td><td>Memory access; <strong>arrays sit next to the return address, so overruns are dangerous</strong>; limited space</td></tr>
+<tr><th>Heap (Chapter 9)</th><td>Large objects, data that outlives the call</td><td>Allocation goes through an allocator, much slower, and leaks must be managed</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 3 · Defences against buffer overflow (last two rows came after the book)</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Defence</th><th>Stops</th><th>Cost / how it is bypassed</th></tr></thead>
+<tbody>
+<tr><th>Stack randomization / ASLR</th><td>Guessing the address of injected code</td><td>Near-zero overhead; beaten by nop sleds plus many tries, or by leaking a real address</td></tr>
+<tr><th>Canary</th><td>Contiguous overwrites reaching the return address</td><td>A few instructions per call; defeated by non-contiguous writes or by leaking the canary</td></tr>
+<tr><th>Non-executable stack (NX)</th><td>Running code injected on the stack</td><td>In hardware, near-zero overhead; does not stop attacks that reuse existing code fragments</td></tr>
+<tr><th>Hardware shadow stack / control-flow integrity</th><td>Tampered return addresses, jumps to illegal targets</td><td>Needs new hardware and compiler support; old code must be recompiled</td></tr>
+<tr><th>Memory-safe languages</th><td>The out-of-bounds write itself</td><td>Bounds checks cost run time; rewriting existing C/C++ is enormously expensive</td></tr>
+</tbody></table></div>
+<p>Rule of thumb: <strong>prevent the overrun rather than rely on detecting it afterwards</strong>. Use length-aware <code>fgets</code> and <code>snprintf</code> instead of <code>gets</code> and <code>sprintf</code>. For hot branches, first ask whether they are predictable, then decide whether to write them in a form that lets the compiler emit <code>cmov</code>.</p>
+<h2>Why it matters / in real systems</h2>
+<p>When a production service crashes, you get a list of addresses and register values, and reading it is this chapter. <code>perf</code> flame graphs, <code>gdb</code> backtraces and stack unwinding based on the <code>%rbp</code> chain all rest on the frame convention; many distributions once omitted frame pointers for speed, leaving profilers with incomplete call stacks. Interview questions such as "what happens on the stack during a call," "why does deep recursion overflow the stack," and "how is a buffer overflow exploited and defended" come straight from here.</p>
+<div class="ev">
+<div class="evh">Industry evidence · what the public record says</div>
+<ul>
+<li><strong>Google Chromium</strong>: the project finds that around 70% of its serious security bugs are memory safety problems. <span class="src">Chromium Security, <a href="https://www.chromium.org/Home/chromium-security/memory-safety/" target="_blank" rel="noopener">Memory safety</a></span></li>
+<li><strong>Google Android (2022)</strong>: for more than a decade memory-safety vulnerabilities have consistently been over 65% of vulnerabilities across products; as new code moved to memory-safe languages, Android's share fell from 76% in 2019 to 35% in 2022. <span class="src">Google Security Blog, <a href="https://security.googleblog.com/2022/12/memory-safe-languages-in-android-13.html" target="_blank" rel="noopener">Memory Safe Languages in Android 13</a>, 2022</span></li>
+<li><strong>Phrack (1996)</strong>: Aleph One's "Smashing the Stack for Fun and Profit" turned the attack in Figure 3 into a public tutorial, from stack layout to building shellcode and guessing addresses; it is the landmark text that popularized stack-overflow exploits. <span class="src">Phrack 49, <a href="http://phrack.org/issues/49/smashing-the-stack-for-fun-and-profit.html" target="_blank" rel="noopener">Smashing the Stack for Fun and Profit</a>, 1996</span></li>
+</ul>
+</div>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"Assembly maps one-to-one onto C"</strong>: with optimization on, variables may live only in registers, loops get reordered and functions inlined. The book deliberately uses <code>-Og</code> so the assembly still maps back to the source.</li>
+<li><strong>"Local variables are on the stack"</strong>: on x86-64 most scalar locals live only in registers, and leaf functions may have no frame at all.</li>
+<li><strong>"A conditional move always beats a branch"</strong>: only when the branch is hard to predict and both sides are cheap; a predictable branch is nearly free.</li>
+<li><strong>"Canaries plus NX make you safe"</strong>: attackers switched to stitching together existing code fragments that end in <code>ret</code>, known as return-oriented programming (ROP). NX cannot stop it, which is why hardware shadow stacks appeared later.</li>
+<li><strong>"x86-64 is the whole machine world"</strong>: the book covers only x86-64, but ARM (phones, Apple M-series, Graviton in the cloud) is now just as mainstream. The concepts (register arguments, stack frames, condition codes) transfer; register names and convention details differ. The Windows x86-64 convention also differs from the Linux one in the book, passing only 4 arguments in registers.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>① Machine-level programs have three kinds of state C hides: <code>%rip</code>, 16 general-purpose registers and condition codes; memory is just untyped bytes.</p>
+<p>② The addressing formula "constant + base + index × 1/2/4/8" makes an array access one instruction; <code>leaq</code> borrows it for arithmetic.</p>
+<p>③ <code>if</code> and loops become compares plus jumps; a <code>switch</code> with many dense cases becomes a jump table.</p>
+<p>④ A mispredicted branch costs about 15–30 cycles; a conditional move trades "compute both sides" for steady timing, but both sides must be free of side effects.</p>
+<p>⑤ Calling convention: the first 6 arguments go in <code>%rdi</code> through <code>%r9</code>, the return value in <code>%rax</code>, and <code>call</code>/<code>ret</code> push and pop the return address.</p>
+<p>⑥ The split between callee-saved and caller-saved registers makes recursion work for free.</p>
+<p>⑦ Arrays are contiguous and row-major; structs get padding for alignment, and ordering fields largest-first saves space.</p>
+<p>⑧ Stack arrays sit next to the return address and C does not check bounds, hence buffer overflows; the 1988 Internet worm spread this way.</p>
+<p>⑨ Three defences: stack randomization, canaries and non-executable stacks; ROP gets around the last two, and the real fix is preventing the overrun.</p>
+</div>
+</div>
+<footer>Book Deep Read · read this page ≈ get the core of the chapter; go to the book for the full examples and extensions.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>
