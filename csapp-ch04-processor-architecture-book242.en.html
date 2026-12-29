@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP Ch 4 · Processor Architecture: Y86-64, Pipelining, and Data/Control Hazards — Book Deep Read 242</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · CSAPP · Chapter 4</p>
+<h1>Processor Architecture: How One Instruction Gets Through the CPU, and How Many Travel Side by Side</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 4 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch04-processor-architecture-book242.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>Your phone runs billions of instructions every second. Yet each instruction has to pass through several steps before it is done. This chapter lifts the lid on the processor to answer one question: <strong>if every instruction takes several steps, how does it still go so fast?</strong></p>
+<h2>An analogy</h2>
+<p>Picture a sandwich shop where a sandwich takes five steps: grab the bread, spread the sauce, add the fillings, toast it, wrap it. The clumsy way is one worker doing every step, then starting the next order. The smart way is <strong>an assembly line</strong>: five workers, one step each. While the first sandwich gets its sauce, the second is already getting its bread. Any single sandwich takes no less time, but one comes out of the line every few moments, so <strong>the shop serves several times as many</strong>. A processor does exactly this.</p>
+<h2>Why was this hard?</h2>
+<p>The line has a catch: <strong>an order sometimes needs the result of the one before it</strong>. A customer says "same as the last one, plus extra cheese," but the last one is still halfway down the line. Worse are forks in the road: an order reads "if the previous one used up the cheese, make ham instead." The worker doesn't know the answer yet. Which one should they start?</p>
+<h2>How does it work?</h2>
+<p><strong>Hand it over; don't wait for it to go all the way round.</strong> As soon as the previous order's ingredient is ready, it is passed sideways to the next worker, instead of waiting until it reaches the wrapping station.</p>
+<p><strong>If it truly can't arrive in time, pause one beat.</strong> Some ingredients come from the cold room at the back, and by the time they return the next worker is already waiting. That worker simply idles for a moment, leaving an empty slot on the line.</p>
+<p><strong>At a fork, guess.</strong> Not knowing which way to go, the line starts on the most likely option based on experience. A right guess saves time for free; a wrong guess means throwing away the half-made sandwiches and restarting on the correct side.</p>
+<h2>What it brings / how to choose</h2>
+<p>Almost every processor today works this way. Understanding it explains why the same program can run several times faster when written differently: <strong>help the processor guess wrong less often and wait less, and it runs fast</strong>. The cost is right here too: the finer the line is chopped, the more half-made work a wrong guess throws away, so longer is not always better.</p>
+<h2>One line to remember</h2>
+<p>A processor is <strong>an assembly line for instructions</strong>: it handles dependencies by "handing over" and "pausing a beat," and gets past forks by "guessing first."</p>
+<p class="switch-hint">Want the six stages of Y86-64, how pipeline throughput and latency are computed, the timing of forwarding and load bubbles, and exactly how many cycles a misprediction costs? <a data-mode="deep">→ Switch to Deep</a></p>
+</div>
+<div class="mode mode-deep" hidden="">
+<h2>In one sentence</h2>
+<p class="lead">You think a CPU runs instructions one after another; in fact <strong>several instructions are being worked on at different stations at once</strong>. This chapter builds a processor from scratch for a trimmed instruction set, Y86-64: first a sequential version that finishes one instruction per cycle, then a five-stage pipeline, and then it confronts the pipeline's price, <strong>data hazards and control hazards</strong>, showing what stalling, forwarding and branch prediction each buy and each cost.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Instruction set architecture (ISA)</strong>: the instructions and state a processor promises to software; one ISA can have many internal implementations.</li>
+<li><strong>Clock cycle</strong>: the processor's beat; hardware state changes only on the edge of each beat. 1 GHz means a billion beats per second, 1 ns per beat.</li>
+<li><strong>Picosecond (ps)</strong>: a trillionth of a second; 1000 ps = 1 ns. Used to measure circuit delay.</li>
+<li><strong>Combinational logic</strong>: circuits with no memory; when inputs change, outputs follow after a short delay, like an adder.</li>
+<li><strong>Clocked register</strong>: a storage cell that captures its input only at the clock edge; pipelines use these to cut a circuit into segments.</li>
+<li><strong>Throughput and latency</strong>: throughput is how many instructions finish per unit time; latency is how long one instruction takes from entry to exit.</li>
+<li><strong>GIPS</strong>: giga-instructions per second, a unit of throughput.</li>
+<li><strong>Condition codes</strong>: a few flag bits recording whether the last result was zero, negative or overflowed; conditional jumps test them (see Chapter 3).</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 4 of the book, the only chapter in Part I, "Program Structure and Execution," that looks inside the hardware. It follows Chapter 3's machine-level programs and sets up Chapter 5 on performance: the reasons behind "don't make the processor mispredict" and "don't build dependency chains" are all here. In practice it maps to CPU microarchitecture and to the branch-miss and pipeline-stall counters in profilers.</p>
+<h2>The problem this chapter tackles</h2>
+<p>An instruction passes through fetch, register read, compute, memory access and write-back, and each step takes time. If one instruction must finish before the next starts, the clock period must be long enough for the slowest instruction's entire path, and most of the circuitry sits idle most of the time. The book's numbers: 300 ps of combinational logic plus a 20 ps register gives a 320 ps cycle and <strong>a throughput of just 3.12 GIPS</strong>.</p>
+<p>The way out is pipelining: cut the logic into segments and let several instructions occupy different segments at once. But instructions are not independent. The next one may read a register the previous one has just computed, and a conditional jump doesn't know its direction until after the ALU runs. <strong>Ignore these dependencies and the pipeline computes wrong answers; handle them too cautiously and it degrades back into sequential execution.</strong> The chapter's value is explaining that tension down at the circuit level.</p>
+<h2>Core ideas, in depth</h2>
+<h3>① Y86-64: x86-64 trimmed for clarity</h3>
+<p>Y86-64 is the authors' teaching ISA. It keeps the skeleton of x86-64 and simplifies heavily: 15 64-bit registers (no <code>%r15</code>), only three condition codes, ZF, SF and OF, only 8-byte integers, and a single addressing mode, register plus displacement. There are just a dozen or so instruction kinds: four moves between registers and memory (<code>mrmovq</code>, for example, reads memory into a register), four integer operations, jumps, conditional moves, <code>call</code>, <code>ret</code>, <code>pushq</code>, <code>popq</code>, plus <code>halt</code> and <code>nop</code>. Encodings are 1 to 10 bytes long, and the first byte identifies the instruction type.</p>
+<p>These choices echo a historical debate: <strong>RISC versus CISC</strong>. CISC (like x86) has many instructions, complex addressing and variable length; RISC (like ARM and MIPS) has few, regular instructions and only dedicated load and store instructions touch memory, which makes pipelining easier. Y86-64 sits between them: variable-length encoding like CISC, register-only arithmetic and dedicated memory instructions like RISC. The book's conclusion is that the two camps converged over time; modern x86 processors internally split complex instructions into simpler operations before executing them.</p>
+<h3>② Hardware building blocks: combinational logic + clocked registers</h3>
+<p>A processor is made of only two kinds of things: <strong>combinational logic</strong> does the computing, like a spreadsheet formula that is always up to date; <strong>clocked registers</strong> hold state and latch all at once on the rising clock edge. All programmer-visible state (PC, condition codes, register file, memory) is of the second kind. The book writes control logic in a simplified hardware description language, HCL; "which register should this instruction read" is just a multiplexer selecting by instruction type.</p>
+<p>This yields a key principle of the sequential design: <strong>while executing an instruction, the processor never reads back state that the same instruction has updated</strong>. All updates take effect together at the end of the cycle, so the next instruction sees a clean new state.</p>
+<h3>③ SEQ: every instruction fits six stages</h3>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 230" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="f1" markerHeight="7" markerWidth="7" orient="auto" refX="9" refY="5" viewBox="0 0 10 10"><path d="M0,0 L10,5 L0,10 z" fill="#5b9df9"></path></marker></defs>
+<text fill="#e7ebf1" font-size="12" font-weight="700" x="20" y="24">SEQ: one instruction walks all six stages in one clock cycle</text>
+<rect fill="rgba(91,157,249,0.13)" height="96" rx="8" stroke="#5b9df9" stroke-width="1.3" width="92" x="20" y="44"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="66" y="70">Fetch</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="66" y="98">read bytes</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="66" y="114">compute valP</text>
+<line marker-end="url(#f1)" stroke="#5b9df9" stroke-width="1.4" x1="113" x2="127" y1="92" y2="92"></line>
+<rect fill="rgba(91,157,249,0.13)" height="96" rx="8" stroke="#5b9df9" stroke-width="1.3" width="92" x="128" y="44"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="174" y="70">Decode</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="174" y="98">read two</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="174" y="114">registers</text>
+<line marker-end="url(#f1)" stroke="#5b9df9" stroke-width="1.4" x1="221" x2="235" y1="92" y2="92"></line>
+<rect fill="rgba(155,108,245,0.25)" height="96" rx="8" stroke="#9b6cf5" stroke-width="1.8" width="92" x="236" y="44"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="282" y="70">Execute</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="282" y="98">ALU op</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="282" y="114">set CC</text>
+<line marker-end="url(#f1)" stroke="#5b9df9" stroke-width="1.4" x1="329" x2="343" y1="92" y2="92"></line>
+<rect fill="rgba(91,157,249,0.13)" height="96" rx="8" stroke="#5b9df9" stroke-width="1.3" width="92" x="344" y="44"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="390" y="70">Memory</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="390" y="98">read or</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="390" y="114">write memory</text>
+<line marker-end="url(#f1)" stroke="#5b9df9" stroke-width="1.4" x1="437" x2="451" y1="92" y2="92"></line>
+<rect fill="rgba(91,157,249,0.13)" height="96" rx="8" stroke="#5b9df9" stroke-width="1.3" width="92" x="452" y="44"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="498" y="70">Write back</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="498" y="98">write up to</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="498" y="114">two registers</text>
+<line marker-end="url(#f1)" stroke="#5b9df9" stroke-width="1.4" x1="545" x2="559" y1="92" y2="92"></line>
+<rect fill="rgba(91,157,249,0.13)" height="96" rx="8" stroke="#5b9df9" stroke-width="1.3" width="92" x="560" y="44"></rect>
+<text fill="#e7ebf1" font-size="12.5" font-weight="700" text-anchor="middle" x="606" y="70">PC update</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="606" y="98">pick next</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="606" y="114">address</text>
+<path d="M606,140 V172 H66 V146" fill="none" marker-end="url(#f1)" stroke="#9b6cf5" stroke-dasharray="5 3" stroke-width="1.4"></path>
+<text fill="#c3a8ff" font-size="11" text-anchor="middle" x="336" y="166">the new PC is written at the next rising clock edge; only then does the next instruction start</text>
+<text fill="#8fbaff" font-size="11.5" text-anchor="middle" x="336" y="200">clock period ≥ delay of the whole path: the slowest instruction sets everyone's pace</text>
+</svg>
+<figcaption>Figure 1 · The sequential implementation SEQ: every instruction fits the same six-stage frame, one instruction per cycle.</figcaption>
+</figure>
+<p>Instructions look very different on the surface; the book's trick is <strong>fitting them all into the same six stages</strong>. Fetch reads the instruction bytes and the next address <code>valP</code>; decode reads up to two operands from the register file; execute has the ALU compute <code>valE</code> (an addition result, or a new stack pointer) and set the condition codes; memory reads or writes memory to get <code>valM</code>; write-back writes up to two registers; and finally the PC is updated. Unused stages simply idle. The payoff is that one set of hardware suffices, and control logic only decides which input each stage selects.</p>
+<p>SEQ's problem is that <strong>it is slow</strong>: signals must travel through fetch, registers, ALU, data memory and back to the PC within one cycle, so the period is set by the longest path. Each unit is idle most of the cycle; the ALU, for instance, finishes and then waits on memory.</p>
+<h3>④ Pipelining: the principle and its two limits</h3>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 270" xmlns="http://www.w3.org/2000/svg">
+<text fill="#e7ebf1" font-size="12" font-weight="700" x="20" y="22">Unpipelined: 300 ps logic + 20 ps register</text>
+<rect fill="rgba(91,157,249,0.13)" height="24" rx="5" stroke="#5b9df9" stroke-width="1.2" width="174" x="101" y="34"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="188" y="50">I1 · 320 ps</text>
+<rect fill="rgba(91,157,249,0.13)" height="24" rx="5" stroke="#5b9df9" stroke-width="1.2" width="174" x="277" y="34"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="364" y="50">I2 · 320 ps</text>
+<rect fill="rgba(91,157,249,0.13)" height="24" rx="5" stroke="#5b9df9" stroke-width="1.2" width="174" x="453" y="34"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="540" y="50">I3 · 320 ps</text>
+<text fill="#8fbaff" font-size="11" x="100" y="78">one every 320 ps → 3.12 GIPS, latency 320 ps</text>
+<text fill="#e7ebf1" font-size="12" font-weight="700" x="20" y="108">3-stage pipeline: 100 ps per stage + 20 ps register</text>
+<text fill="#b9c0ca" font-family="SF Mono,Menlo,monospace" font-size="11" x="60" y="136">I1</text>
+<rect fill="rgba(91,157,249,0.13)" height="24" rx="5" stroke="#5b9df9" stroke-width="1.2" width="64" x="101" y="120"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="133" y="136">A</text>
+<rect fill="rgba(91,157,249,0.13)" height="24" rx="5" stroke="#5b9df9" stroke-width="1.2" width="64" x="167" y="120"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="199" y="136">B</text>
+<rect fill="rgba(155,108,245,0.28)" height="24" rx="5" stroke="#9b6cf5" stroke-width="1.7" width="64" x="233" y="120"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="265" y="136">C</text>
+<text fill="#b9c0ca" font-family="SF Mono,Menlo,monospace" font-size="11" x="60" y="166">I2</text>
+<rect fill="rgba(91,157,249,0.13)" height="24" rx="5" stroke="#5b9df9" stroke-width="1.2" width="64" x="167" y="150"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="199" y="166">A</text>
+<rect fill="rgba(155,108,245,0.28)" height="24" rx="5" stroke="#9b6cf5" stroke-width="1.7" width="64" x="233" y="150"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="265" y="166">B</text>
+<rect fill="rgba(91,157,249,0.13)" height="24" rx="5" stroke="#5b9df9" stroke-width="1.2" width="64" x="299" y="150"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="331" y="166">C</text>
+<text fill="#b9c0ca" font-family="SF Mono,Menlo,monospace" font-size="11" x="60" y="196">I3</text>
+<rect fill="rgba(155,108,245,0.28)" height="24" rx="5" stroke="#9b6cf5" stroke-width="1.7" width="64" x="233" y="180"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="265" y="196">A</text>
+<rect fill="rgba(91,157,249,0.13)" height="24" rx="5" stroke="#5b9df9" stroke-width="1.2" width="64" x="299" y="180"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="331" y="196">B</text>
+<rect fill="rgba(91,157,249,0.13)" height="24" rx="5" stroke="#5b9df9" stroke-width="1.2" width="64" x="365" y="180"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="397" y="196">C</text>
+<text fill="#c3a8ff" font-size="11" x="304" y="136">← 240–360 ps: three instructions in flight</text>
+<line stroke="#3a3f47" stroke-width="1" x1="100" x2="628" y1="222" y2="222"></line>
+<line stroke="#3a3f47" x1="100" x2="100" y1="218" y2="226"></line><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="9.5" text-anchor="middle" x="100" y="238">0</text>
+<line stroke="#3a3f47" x1="166" x2="166" y1="218" y2="226"></line><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="9.5" text-anchor="middle" x="166" y="238">120</text>
+<line stroke="#3a3f47" x1="232" x2="232" y1="218" y2="226"></line><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="9.5" text-anchor="middle" x="232" y="238">240</text>
+<line stroke="#3a3f47" x1="298" x2="298" y1="218" y2="226"></line><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="9.5" text-anchor="middle" x="298" y="238">360</text>
+<line stroke="#3a3f47" x1="364" x2="364" y1="218" y2="226"></line><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="9.5" text-anchor="middle" x="364" y="238">480</text>
+<line stroke="#3a3f47" x1="430" x2="430" y1="218" y2="226"></line><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="9.5" text-anchor="middle" x="430" y="238">600</text>
+<line stroke="#3a3f47" x1="496" x2="496" y1="218" y2="226"></line><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="9.5" text-anchor="middle" x="496" y="238">720</text>
+<line stroke="#3a3f47" x1="562" x2="562" y1="218" y2="226"></line><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="9.5" text-anchor="middle" x="562" y="238">840</text>
+<line stroke="#3a3f47" x1="628" x2="628" y1="218" y2="226"></line><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="9.5" text-anchor="middle" x="628" y="238">960</text>
+<text fill="#7c8593" font-size="10" x="638" y="226">ps</text>
+<text fill="#8fbaff" font-size="11" x="100" y="260">one every 120 ps → 8.33 GIPS (×2.67), but each instruction now takes 360 ps</text>
+</svg>
+<figcaption>Figure 2 · The same 300 ps of logic, cut into three stages: about 2.7× the throughput, while each instruction gets slower.</figcaption>
+</figure>
+<p>Inserting pipeline registers into the combinational logic cuts it into segments. The book's example: split 300 ps into three 100 ps stages, each followed by a 20 ps register, and the cycle drops from 320 ps to 120 ps, <strong>raising throughput from 3.12 to 8.33 GIPS</strong>; the cost is that latency per instruction rises from 320 ps to 360 ps. <strong>Pipelining improves throughput, not the speed of any single instruction.</strong></p>
+<p>It has two natural limits. <strong>First, nonuniform stages</strong>: if the three stages take 50, 150 and 100 ps, the cycle must fit the slowest, 150 ps plus the register, for 170 ps and only 5.88 GIPS; the fast stages just wait. <strong>Second, diminishing returns from depth</strong>: six stages of 50 ps give a 70 ps cycle and 14.29 GIPS, but the 20 ps register overhead is now 28.6% of the cycle. And real programs have dependencies and branches, so the more stages, the heavier the hazard penalties below.</p>
+<h3>⑤ PIPE and hazards: forwarding, load bubbles, branch prediction</h3>
+<p>The book turns SEQ into a five-stage pipeline, PIPE: fetch F, decode D, execute E, memory M, write-back W, with a bank of pipeline registers between stages (the PC update moves into fetch, where it predicts the next address). Ideally one instruction enters and one leaves every cycle. Trouble comes from two kinds of <strong>hazards</strong>:</p>
+<p><strong>Data hazards</strong>: a later instruction needs a register the earlier one hasn't written back yet. The crude fix is <strong>stalling</strong>: hold the later instruction in decode and inject <strong>bubbles</strong>, do-nothing slots, into execute, like a dynamically inserted <code>nop</code>. The book shows that back-to-back dependencies can cost up to 3 stall cycles, a big throughput loss. The better fix is <strong>forwarding (also called bypassing)</strong>: as soon as a result exists, wires carry it from the execute, memory or write-back stage straight back to decode, without waiting for it to reach the register file. PIPE has five forwarding sources, and most data hazards then cost zero cycles.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 340" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="f3" markerHeight="7" markerWidth="7" orient="auto" refX="9" refY="5" viewBox="0 0 10 10"><path d="M0,0 L10,5 L0,10 z" fill="#9b6cf5"></path></marker></defs>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10" text-anchor="middle" x="228" y="16">1</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10" text-anchor="middle" x="284" y="16">2</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10" text-anchor="middle" x="340" y="16">3</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10" text-anchor="middle" x="396" y="16">4</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10" text-anchor="middle" x="452" y="16">5</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10" text-anchor="middle" x="508" y="16">6</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10" text-anchor="middle" x="564" y="16">7</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10" text-anchor="middle" x="620" y="16">8</text>
+<text fill="#7c8593" font-size="10" text-anchor="end" x="190" y="16">cycle</text>
+<text fill="#e7ebf1" font-size="11.5" font-weight="700" x="20" y="36">(a) Load/use hazard: stall one cycle, then forward</text>
+<text fill="#b9c0ca" font-family="SF Mono,Menlo,monospace" font-size="10.5" text-anchor="end" x="190" y="61">mrmovq 0(%rdx),%rax</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="202" y="46"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="228" y="61">F</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="258" y="46"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="284" y="61">D</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="314" y="46"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="340" y="61">E</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="370" y="46"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="396" y="61">M</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="426" y="46"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="452" y="61">W</text>
+<text fill="#b9c0ca" font-family="SF Mono,Menlo,monospace" font-size="10.5" text-anchor="end" x="190" y="103">addq %rax,%rbx</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="258" y="88"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="284" y="103">F</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="314" y="88"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="340" y="103">D</text>
+<rect fill="rgba(155,108,245,0.3)" height="22" rx="4" stroke="#9b6cf5" stroke-width="1.8" width="52" x="370" y="88"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="396" y="103">D</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="426" y="88"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="452" y="103">E</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="482" y="88"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="508" y="103">M</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="538" y="88"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="564" y="103">W</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10.5" text-anchor="end" x="190" y="135">injected bubble</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="370" y="120"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="396" y="135">E</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="426" y="120"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="452" y="135">M</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="482" y="120"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="508" y="135">W</text>
+<line marker-end="url(#f3)" stroke="#9b6cf5" stroke-width="1.6" x1="396" x2="396" y1="68" y2="87"></line>
+<text fill="#c3a8ff" font-size="10.5" x="404" y="81">forward: memory value goes straight to decode</text>
+<text fill="#e7ebf1" font-size="11.5" font-weight="700" x="20" y="172">(b) Mispredicted branch: known only in Execute; squash two</text>
+<text fill="#b9c0ca" font-family="SF Mono,Menlo,monospace" font-size="10.5" text-anchor="end" x="190" y="197">jne (predicted taken)</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="202" y="182"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="228" y="197">F</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="258" y="182"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="284" y="197">D</text>
+<rect fill="rgba(155,108,245,0.3)" height="22" rx="4" stroke="#9b6cf5" stroke-width="1.8" width="52" x="314" y="182"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="340" y="197">E</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="370" y="182"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="396" y="197">M</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="426" y="182"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="452" y="197">W</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10.5" text-anchor="end" x="190" y="227">target insn 1 ✗</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="258" y="212"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="284" y="227">F</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="314" y="212"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="340" y="227">D</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="370" y="212"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="396" y="227">E</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="426" y="212"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="452" y="227">M</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="482" y="212"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="508" y="227">W</text>
+<text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="10.5" text-anchor="end" x="190" y="257">target insn 2 ✗</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="314" y="242"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="340" y="257">F</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="370" y="242"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="396" y="257">D</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="426" y="242"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="452" y="257">E</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="482" y="242"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="508" y="257">M</text>
+<rect fill="rgba(255,255,255,0.02)" height="22" rx="4" stroke="#7c8593" stroke-dasharray="4 3" stroke-width="1.1" width="52" x="538" y="242"></rect><text fill="#7c8593" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="564" y="257">W</text>
+<text fill="#8fbaff" font-family="SF Mono,Menlo,monospace" font-size="10.5" text-anchor="end" x="190" y="287">fall-through ✓</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="370" y="272"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="396" y="287">F</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="426" y="272"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="452" y="287">D</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="482" y="272"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="508" y="287">E</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="538" y="272"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="564" y="287">M</text>
+<rect fill="rgba(91,157,249,0.15)" height="22" rx="4" stroke="#5b9df9" stroke-width="1.2" width="52" x="594" y="272"></rect><text fill="#e7ebf1" font-family="SF Mono,Menlo,monospace" font-size="11" text-anchor="middle" x="620" y="287">W</text>
+<text fill="#8fbaff" font-size="11" x="20" y="318">Dashed cells = bubbles (do nothing). A misprediction costs 2 cycles; ret is not predicted and waits 3.</text>
+</svg>
+<figcaption>Figure 3 · Two penalties that can't be avoided: using a value right after loading it costs one cycle; a mispredicted branch squashes the two instructions already fetched.</figcaption>
+</figure>
+<p>One case forwarding cannot rescue: the <strong>load/use hazard</strong>. <code>mrmovq</code> only gets its data in the memory stage, but the very next instruction wants it in decode one cycle later, which is too soon. The fix is to stall one cycle and then forward, which the book calls a <strong>load interlock</strong>, costing 1 cycle each time. This is why compilers move unrelated instructions between a load and its use.</p>
+<p><strong>Control hazards</strong>: fetch must decide immediately where the next instruction comes from, but a conditional jump knows its direction only in execute. PIPE's policy is to <strong>always predict taken</strong>, which the book puts at roughly 60% success. On a miss, the jump discovers it in execute, and the two instructions fetched since are turned into bubbles before they reach execute, <strong>a 2-cycle penalty</strong>; since they haven't changed any programmer-visible state, squashing them is safe. <code>ret</code> reads its return address from the stack; PIPE doesn't predict it and simply waits 3 cycles.</p>
+<p>One last detail is <strong>exceptions</strong>: on an illegal instruction or bad address, earlier instructions in the pipeline must complete and later ones must not change state; this is a precise exception. PIPE has each instruction carry a status code down the pipe and only acts on it at write-back.</p>
+<h3>⑥ Measuring the losses with CPI</h3>
+<p>The pipeline's metric is <code>CPI</code> (cycles per instruction). The ideal is 1.0; the real value is <code>1.0 + three penalty terms</code>. The book's estimate: loads are 25% of instructions and 20% of those are used immediately, adding 0.05; conditional jumps are 20%, mispredicted 40% of the time at 2 cycles each, adding 0.16; <code>ret</code> is 2% at 3 cycles each, adding 0.06. <strong>CPI is about 1.27, 27% slower than ideal, and more than half of that comes from mispredicted branches.</strong> So the first lever for more speed is better branch prediction.</p>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · Ways to cut the same 300 ps of logic (numbers from the book)</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Design</th><th>Clock period</th><th>Throughput</th><th>Latency</th><th>Register overhead</th></tr></thead>
+<tbody>
+<tr><th>Uncut (SEQ-style)</th><td>320 ps</td><td>3.12 GIPS</td><td>320 ps</td><td>6%</td></tr>
+<tr><th>Three even stages</th><td>120 ps</td><td>8.33 GIPS</td><td>360 ps</td><td>17%</td></tr>
+<tr><th>Three uneven (50/150/100)</th><td>170 ps</td><td>5.88 GIPS</td><td>510 ps</td><td>12%; fast stages idle</td></tr>
+<tr><th>Six even stages</th><td>70 ps</td><td><strong>14.29 GIPS</strong></td><td>420 ps</td><td><strong>29%</strong>; heavier hazard penalties</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Ways to handle hazards</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Technique</th><th>What it solves</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Stall / insert bubbles</th><td>Any data hazard; simplest and most general</td><td>Up to 3 cycles for back-to-back dependencies; throughput drops sharply</td></tr>
+<tr><th>Forwarding / bypassing</th><td>Most data hazards down to zero wait</td><td>Extra wiring and selection logic, which also lengthens the critical path</td></tr>
+<tr><th>Load interlock</th><td>Use immediately after a load</td><td>1 cycle each time; avoided by compiler instruction scheduling</td></tr>
+<tr><th>Branch prediction + squash</th><td>Keep fetching without waiting for the condition</td><td>2 cycles per miss in PIPE; deeper pipelines pay more</td></tr>
+<tr><th>Just wait (PIPE on ret)</th><td>Return address not yet predictable</td><td>3 cycles each; real processors predict it with a return address stack</td></tr>
+</tbody></table></div>
+<p>Rule of thumb: <strong>deeper is not always better; penalties grow with depth while gains diminish.</strong> As a programmer you can do two things: make branch directions predictable, and don't use a loaded value in the very next instruction.</p>
+<h2>Why it matters / in real systems</h2>
+<p>Every time <code>perf</code> shows "branch-misses" or "stalled cycles," it is talking about this chapter. Chapter 5's loop unrolling and multiple accumulators essentially feed the pipeline more independent instructions; Chapter 3's point that conditional moves can beat branches is because they dodge misprediction penalties. The classic interview question "why is iterating over a sorted array faster?" is also answered by branch prediction.</p>
+<div class="ev">
+<div class="evh">Industry evidence · what the public record says</div>
+<ul>
+<li><strong>Intel Pentium 4 (the deep-pipeline cautionary tale)</strong>: the primary design goal of NetBurst was the highest possible clock frequency, which "can only be achieved by making the pipeline longer"; the P4 had a 20-stage pipeline, and recovering from a misprediction rarely took less than 24 clock cycles. The later Core 2 allegedly cut the pipeline to 14 stages to reduce power consumption, speculative execution and the misprediction penalty. <span class="src">Agner Fog, <a href="https://www.agner.org/optimize/microarchitecture.pdf" target="_blank" rel="noopener">The microarchitecture of Intel, AMD and VIA CPUs</a></span></li>
+<li><strong>AMD Zen</strong>: the same measurement manual puts the average misprediction penalty at about 18 cycles for Zen 1–3, an order of magnitude above PIPE's 2 cycles; that is the price of a modern pipeline's depth. <span class="src">Ibid., AMD Zen chapter</span></li>
+<li><strong>Google Project Zero (2018)</strong>: disclosed the Spectre / Meltdown class of bugs, showing that when a prediction is wrong the CPU discards the results, but the cache traces of speculative execution remain, letting attackers read kernel or other processes' memory on Intel, AMD and ARM processors. This chapter's "squashing is safe" holds only for programmer-visible state. <span class="src">Project Zero, <a href="https://projectzero.google/2018/01/reading-privileged-memory-with-side.html" target="_blank" rel="noopener">Reading privileged memory with a side-channel</a>, 2018</span></li>
+<li><strong>The Spectre paper</strong>: the authors argue that sound solutions require changes to processor designs and updates to ISAs that state which computation state implementations are and are not permitted to leak. <span class="src">Kocher et al., <a href="https://spectreattack.com/spectre.pdf" target="_blank" rel="noopener">Spectre Attacks: Exploiting Speculative Execution</a>, IEEE S&amp;P 2019</span></li>
+</ul>
+</div>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"Pipelining makes each instruction faster"</strong>: wrong; per-instruction latency actually rises. It raises throughput.</li>
+<li><strong>"More stages is always faster"</strong>: register overhead and hazard penalties both grow with depth; the Pentium 4 is the counterexample.</li>
+<li><strong>"Forwarding removes all data hazards"</strong>: using a loaded value in the next instruction still needs at least one stall.</li>
+<li><strong>"A misprediction just wastes a few cycles"</strong>: true for correctness, but speculative execution leaves traces in the cache, which is exactly what Spectre exploits. This became important after the book was written.</li>
+<li><strong>"A modern CPU is PIPE"</strong>: PIPE is a single-issue, in-order, five-stage teaching model. Real processors issue several instructions per cycle (superscalar), execute out of order and use dynamic predictors; the book describes that abstraction only in Chapter 5, and this chapter's hazard concepts remain the foundation for understanding them.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>① The ISA is the contract between software and hardware; Y86-64 is a trimmed x86-64 used to build a processor from scratch.</p>
+<p>② Hardware has only two building blocks, combinational logic and clocked registers; state updates only on clock edges.</p>
+<p>③ Every instruction fits six stages: fetch, decode, execute, memory, write-back, PC update. SEQ does one per cycle, and the longest path sets the period.</p>
+<p>④ Pipelining raises throughput without lowering latency: cut 300 ps into three and throughput goes from 3.12 to 8.33 GIPS.</p>
+<p>⑤ Two limits: with uneven stages the fast ones idle; the deeper the pipe, the bigger the register overhead and penalties.</p>
+<p>⑥ Forwarding removes most data hazards; using a value right after a load still costs one stall.</p>
+<p>⑦ Control hazards are handled by prediction: PIPE always predicts taken, pays 2 cycles per miss, and 3 cycles for <code>ret</code>.</p>
+<p>⑧ The book estimates CPI at about 1.27, mostly lost to mispredicted branches; modern processors often pay well over ten cycles per miss.</p>
+<p>⑨ Squashing speculative work is safe only for visible state; Spectre showed that cache traces leak secrets too.</p>
+</div>
+</div>
+<footer>Book Deep Read · read this page ≈ get the core of the chapter; go to the book for the full examples and extensions.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>
