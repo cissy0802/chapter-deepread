@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP Ch 5 · Optimizing Program Performance: Aliasing, Loop Unrolling and Instruction-Level Parallelism — Book Deep Read 243</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · CSAPP · Chapter 5</p>
+<h1>Optimizing Program Performance: What the Compiler Won't Risk, and What the CPU Is Waiting For</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 5 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch05-optimizing-performance-book243.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>Same computer, same job, two programs. One finishes in a blink; the other leaves you watching a spinner. The method is the same and so is the machine, so where does the difference come from? This chapter explains <strong>how the way a program is written decides how fast it runs, what the machine fixes for you, and what only you can fix.</strong></p>
+<h2>A strange story first</h2>
+<p>One hugely popular online game took minutes to load, and players complained for years. Eventually one of them investigated and found something absurdly small. The program was reading a very long list, and <strong>for every item it read, it first counted the whole list from top to bottom to see how long it was</strong>. The list had tens of thousands of items, so it counted tens of thousands of times. Fixing that, plus one similar blunder, cut the wait by about 70 percent.</p>
+<h2>Why was this hard?</h2>
+<p>What a programmer writes is turned into machine language by a translator called a compiler. It tidies up wordy passages along the way, but it is an <strong>extremely cautious translator</strong>: if there is the slightest chance of changing the meaning, it copies the original as is. If you wrote "count it every time", it can't be sure the counting is redundant, so it dutifully counts.</p>
+<h2>How does it work?</h2>
+<p><strong>First, stop repeating work.</strong> Count once and jot the answer on a sticky note. From then on, glance at the note instead of walking to the stockroom to check the ledger.</p>
+<p><strong>Second, don't make everyone queue in one line.</strong> A modern processor is like a supermarket with several cashiers. If the rule is "you can't add the next item until the last one has been added", one cashier works and the rest stand idle. Split the pile, let everyone total a share, then add up the subtotals, and they are all busy.</p>
+<p><strong>Third, make the machine guess less.</strong> At a fork in the road, the processor guesses a direction and keeps going. On a regular route it is nearly always right. On a random one it keeps having to turn back.</p>
+<h2>What does it buy you?</h2>
+<p>The book takes a tiny program that multiplies a list of numbers and makes it dozens of times faster with these steps, without changing the method at all. The cost is longer code that is harder to read, so <strong>measure where the time goes first, and change only the small part that is really slow</strong>.</p>
+<h2>Remember it in one line</h2>
+<p>Three things make a program fast: <strong>don't repeat work, don't leave helpers idle, and measure before you change anything.</strong></p>
+<p class="switch-hint">Want to see what exactly stops the compiler, how the two speed limits are calculated, and how unrolling and multiple accumulators close in on them? <a data-mode="deep">→ Switch to Deep</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>In one sentence</h2>
+<p class="lead">You might think that once you pass <code>-O2</code>, performance is the compiler's job. In fact the compiler <strong>only makes changes it can prove are safe</strong>, and it often can't prove the most valuable ones. This chapter takes one small loop that sums or multiplies a vector and drives it from 20 cycles per element down to half a cycle, explaining two things on the way: <strong>what blocks the compiler, and what limits the CPU.</strong></p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Optimization level (<code>-O1</code>, <code>-O2</code>)</strong>: how hard GCC should work at rewriting your code; higher is more aggressive.</li>
+<li><strong>Pointer</strong>: a variable holding a memory address; <code>*p</code> reads or writes that address.</li>
+<li><strong>Register</strong>: one of a dozen or so very fast storage slots inside the CPU, far quicker than memory.</li>
+<li><strong>Clock cycle</strong>: the CPU's beat; 3 GHz means 3 billion beats per second.</li>
+<li><strong>Pipeline</strong>: an operation split into steps, so a new one can enter before the previous one finishes (see Chapter 4).</li>
+<li><strong>Branch prediction</strong>: the CPU guesses which way a condition will go before it is known, and discards the work if wrong.</li>
+<li><strong>Vector instructions (SIMD)</strong>: one instruction that processes several numbers at once; AVX2 handles 4 doubles.</li>
+<li><strong>Profiling</strong>: running a program while recording which functions take the time.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 5 is in Part I, "Program Structure and Execution". It turns the assembly of Chapter 3 and the pipelines of Chapter 4 into a practical tuning method. It assumes the data is already in cache; the cost of cache misses is left to Chapter 6 on the memory hierarchy.</p>
+<h2>What problem does it solve?</h2>
+<p>The book's <code>lower1</code> converts a string to lowercase with the loop condition <code>i &lt; strlen(s)</code>. In C, <code>strlen</code> has to scan to the end of the string to learn its length, so the whole string is rescanned for every character, and <strong>total work grows with the square of the length</strong>. On about a million characters it takes more than ten minutes. Move <code>strlen</code> out of the loop and it takes a few milliseconds. Small tests show nothing wrong; it blows up in production, on the first long input.</p>
+<p>Why doesn't the compiler move it? Because the loop body modifies <code>s</code>, and the compiler would have to prove the length never changes, which is beyond what it can establish. So the chapter asks: <strong>which work has to be done by a person, and how far can it go?</strong> The authors' order is: choose the right algorithm and data structures, then write code the compiler can optimize, and only then extract parallelism from the processor.</p>
+<h2>The core ideas, explained</h2>
+<h3>① Why the compiler's hands are tied: two optimization blockers</h3>
+<p>A compiler must preserve behavior even if callers use the function in odd ways. The book calls the obstacles <strong>optimization blockers</strong>, and two matter most.</p>
+<p><strong>Memory aliasing</strong>: two pointers may refer to the same location. Compare doing <code>*xp += *yp</code> twice with doing <code>*xp += 2 * *yp</code> once. They look equivalent, but if <code>xp</code> equals <code>yp</code>, the first multiplies the value by 4 and the second by 3. The compiler can't rule out such a call, so it keeps the slow version.</p>
+<figure>
+<svg viewBox="0 0 660 220" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="20" y="28" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Write to memory at every step: result 36</text>
+<rect x="20" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="36" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="54" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="70" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="88" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="104" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="70" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">start</text>
+<rect x="148" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="164" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="182" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="198" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="216" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="232" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1</text>
+<text x="198" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">dest = 1</text>
+<rect x="276" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="292" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="310" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="326" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="344" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="360" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<text x="326" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 0</text>
+<rect x="404" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="420" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="438" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="454" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="472" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="488" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">6</text>
+<text x="454" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 1</text>
+<rect x="532" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="548" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="566" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="582" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="600" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="616" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">36</text>
+<text x="582" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 2</text>
+<text x="20" y="118" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Accumulate in a local, write once: result 30</text>
+<rect x="20" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="36" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="54" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="70" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="88" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="104" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="70" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">start</text>
+<rect x="148" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="164" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="182" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="198" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="216" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="232" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="198" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 0 · acc=2</text>
+<rect x="276" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="292" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="310" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="326" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="344" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="360" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="326" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 1 · acc=6</text>
+<rect x="404" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="420" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="438" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="454" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="472" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="488" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="454" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 2 · acc=30</text>
+<rect x="532" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="548" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="566" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="582" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="600" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="616" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">30</text>
+<text x="582" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">write back</text>
+<text x="20" y="206" fill="#c3a8ff" font-size="11.5" text-anchor="start">Product of [2, 3, 5], stored into the array's own last slot: the two versions disagree.</text>
+</svg>
+<figcaption>Fig 1 · Aliasing makes an "equivalent" rewrite not equivalent, so the compiler leaves it alone.</figcaption>
+</figure>
+<p><strong>Side effects of function calls</strong>: can <code>f()+f()+f()+f()</code> become <code>4*f()</code>? Not if <code>f</code> increments a global counter each time. Compilers generally assume the worst and make every call. <strong>Inlining</strong>, which pastes the function body into the call site, helps, but only when the compiler can see that body.</p>
+<h3>② A yardstick, CPE, and three ways to remove wasted work</h3>
+<p>The book measures loops in <strong>CPE, cycles per element</strong>. Total time is roughly a fixed overhead plus CPE times the number of elements. CPE is the slope of that line, and with enough data it is the only part that matters.</p>
+<p>The target function adds or multiplies every element of a vector. For a product of doubles, the original version has a CPE of 20.18 without optimization and 11.14 with <code>-O1</code>. The next three steps need no knowledge of the CPU:</p>
+<ul>
+<li><strong>Code motion</strong>: take anything recomputed on each pass with the same result, such as the length, and move it out of the loop.</li>
+<li><strong>Fewer procedure calls</strong>: stop calling a bounds-checked accessor for each element and index the array directly. On its own this barely helps, because the real bottleneck is elsewhere.</li>
+<li><strong>Eliminating unneeded memory references</strong>: the original reads <code>*dest</code>, computes and writes it back at every step. Accumulate in a local variable <code>acc</code> instead and write once at the end. <strong>CPE falls from about 11 to 5.01.</strong></li>
+</ul>
+<p>That third step is exactly the case in Fig 1. The compiler won't do it because of possible aliasing. You know <code>dest</code> never points into the array, and the local variable is how you vouch for it.</p>
+<h3>③ The modern processor: orderly outside, out of order inside</h3>
+<figure>
+<svg viewBox="0 0 660 232" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b9df9"/></marker></defs>
+<defs><marker id="p2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b6cf5"/></marker></defs>
+<rect x="20" y="20" width="620" height="74" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="34" y="40" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Instruction control unit (ICU)</text>
+<rect x="34" y="50" width="176" height="32" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="122.0" y="70" fill="#e7ebf1" font-size="11" text-anchor="middle">Fetch + branch prediction</text>
+<rect x="240" y="50" width="176" height="32" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="328.0" y="70" fill="#e7ebf1" font-size="11" text-anchor="middle">Decode to micro-ops</text>
+<rect x="446" y="50" width="180" height="32" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="536.0" y="70" fill="#e7ebf1" font-size="11" text-anchor="middle">Retire: commit in order</text>
+<line x1="211" y1="66" x2="239" y2="66" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#p1)"/>
+<line x1="328" y1="83" x2="328" y2="127" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#p1)"/>
+<text x="338" y="112" fill="#b9c0ca" font-size="10.5" text-anchor="start">micro-ops</text>
+<rect x="20" y="128" width="620" height="92" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="34" y="148" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Execution unit (EU): each op starts when its operands arrive, in any order</text>
+<rect x="34" y="160" width="140" height="46" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="104" y="180" fill="#e7ebf1" font-size="11" text-anchor="middle">Integer ops</text>
+<text x="104" y="196" fill="#8fbaff" font-size="10" text-anchor="middle">4 units</text>
+<rect x="184" y="160" width="140" height="46" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="254" y="180" fill="#e7ebf1" font-size="11" text-anchor="middle">FP multiply</text>
+<text x="254" y="196" fill="#8fbaff" font-size="10" text-anchor="middle">2 units · latency 5</text>
+<rect x="334" y="160" width="140" height="46" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="404" y="180" fill="#e7ebf1" font-size="11" text-anchor="middle">FP add</text>
+<text x="404" y="196" fill="#8fbaff" font-size="10" text-anchor="middle">1 unit · latency 3</text>
+<rect x="484" y="160" width="140" height="46" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="554" y="180" fill="#e7ebf1" font-size="11" text-anchor="middle">Load</text>
+<text x="554" y="196" fill="#8fbaff" font-size="10" text-anchor="middle">2 units · latency 4</text>
+<line x1="590" y1="127" x2="590" y2="84" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#p2)"/>
+<text x="582" y="112" fill="#c3a8ff" font-size="10.5" text-anchor="end">results, prediction outcome</text>
+</svg>
+<figcaption>Fig 2 · Abstract model of an out-of-order processor. Unit counts and latencies are for the book's reference machine (Intel Haswell).</figcaption>
+</figure>
+<p>The CPU can start several operations per cycle (<strong>superscalar</strong>) and doesn't run them strictly in program order (<strong>out-of-order</strong>), as long as the final effect looks sequential. Results on a predicted path are held back and take effect, or "retire", only once the guess is confirmed.</p>
+<p>Three numbers describe each operation: <strong>latency</strong> (cycles to finish), <strong>issue time</strong> (cycles before a unit accepts another) and <strong>capacity</strong> (how many such units exist). Floating-point multiply on Haswell is 5, 1, 2: each takes 5 cycles, but two new ones can start every cycle. Two limits follow:</p>
+<ul>
+<li><strong>Latency bound</strong>: if each operation must wait for the previous result, the best you can do is one element per latency, or 5.00 for FP multiply.</li>
+<li><strong>Throughput bound</strong>: the limit when every unit is full, or 0.50 for FP multiply.</li>
+</ul>
+<p>The 5.01 reached in step ② has run straight into the latency bound. <strong>Two multipliers with five-stage pipelines could have 10 multiplications in flight, and only 1 is.</strong> That tenfold gap is what the next step goes after.</p>
+<h3>④ Breaking the chain: multiple accumulators and reassociation</h3>
+<p>The bottleneck is the <strong>critical path</strong>, a run of operations that must happen one after another. In <code>acc = acc * d[i]</code>, every step waits for the previous <code>acc</code>. <strong>Loop unrolling</strong> handles several elements per iteration and saves on counting and testing, but unrolling alone does nothing here: FP multiply stays at 5.01, because the chain has as many links as before.</p>
+<figure>
+<svg viewBox="0 0 660 342" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b9df9"/></marker></defs>
+<defs><marker id="c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b6cf5"/></marker></defs>
+<text x="20" y="22" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Unrolling alone (or none): one long chain</text>
+<circle cx="50" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="50" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="50" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d0</text>
+<line x1="63" y1="66" x2="98" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="112" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="112" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="112" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d1</text>
+<line x1="125" y1="66" x2="160" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="174" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="174" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="174" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d2</text>
+<line x1="187" y1="66" x2="222" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="236" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="236" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="236" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d3</text>
+<line x1="249" y1="66" x2="284" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="298" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="298" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="298" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d4</text>
+<line x1="311" y1="66" x2="346" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="360" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="360" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="360" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d5</text>
+<line x1="373" y1="66" x2="408" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="422" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="422" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="422" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d6</text>
+<line x1="435" y1="66" x2="470" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="484" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="484" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="484" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d7</text>
+<text x="520" y="70" fill="#c3a8ff" font-size="11" text-anchor="start">8 in relay · CPE 5.01</text>
+<text x="20" y="112" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Two accumulators: even and odd elements, merged at the end</text>
+<circle cx="50" cy="148" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="50" y="152" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="50" y="131" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d0</text>
+<line x1="63" y1="148" x2="98" y2="148" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="112" cy="148" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="112" y="152" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="112" y="131" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d2</text>
+<line x1="125" y1="148" x2="160" y2="148" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="174" cy="148" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="174" y="152" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="174" y="131" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d4</text>
+<line x1="187" y1="148" x2="222" y2="148" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="236" cy="148" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="236" y="152" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="236" y="131" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d6</text>
+<circle cx="50" cy="196" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="50" y="200" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="50" y="179" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d1</text>
+<line x1="63" y1="196" x2="98" y2="196" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="112" cy="196" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="112" y="200" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="112" y="179" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d3</text>
+<line x1="125" y1="196" x2="160" y2="196" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="174" cy="196" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="174" y="200" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="174" y="179" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d5</text>
+<line x1="187" y1="196" x2="222" y2="196" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="236" cy="196" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="236" y="200" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="236" y="179" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d7</text>
+<circle cx="310" cy="172" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="310" y="176" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="249" y1="151" x2="297" y2="168" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<line x1="249" y1="193" x2="297" y2="176" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<text x="340" y="176" fill="#c3a8ff" font-size="11" text-anchor="start">two chains side by side · CPE 2.51</text>
+<text x="20" y="240" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Reassociation: multiply neighbors first, then fold into the product</text>
+<circle cx="50" cy="275" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="50" y="279" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="50" y="258" fill="#7c8593" font-size="9.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d0·d1</text>
+<circle cx="50" cy="316" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="50" y="320" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="50" y1="288" x2="50" y2="302" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<line x1="63" y1="316" x2="98" y2="316" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="112" cy="275" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="112" y="279" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="112" y="258" fill="#7c8593" font-size="9.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d2·d3</text>
+<circle cx="112" cy="316" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="112" y="320" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="112" y1="288" x2="112" y2="302" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<line x1="125" y1="316" x2="160" y2="316" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="174" cy="275" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="174" y="279" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="174" y="258" fill="#7c8593" font-size="9.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d4·d5</text>
+<circle cx="174" cy="316" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="174" y="320" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="174" y1="288" x2="174" y2="302" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<line x1="187" y1="316" x2="222" y2="316" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="236" cy="275" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="236" y="279" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="236" y="258" fill="#7c8593" font-size="9.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d6·d7</text>
+<circle cx="236" cy="316" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="236" y="320" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="236" y1="288" x2="236" y2="302" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<text x="290" y="274" fill="#8fbaff" font-size="11" text-anchor="start">← independent of each other, can overlap</text>
+<text x="290" y="320" fill="#c3a8ff" font-size="11" text-anchor="start">← main chain is half as long · CPE 2.51</text>
+</svg>
+<figcaption>Fig 3 · Multiplication dependencies for 8 elements. Purple marks the critical path; only shortening it brings real speed.</figcaption>
+</figure>
+<p>Two techniques shorten it. With <strong>multiple accumulators</strong>, even-indexed elements go into <code>acc0</code> and odd ones into <code>acc1</code>, multiplied together at the end, so two chains run in parallel. <strong>Reassociation</strong> just moves a pair of parentheses, from <code>(acc*d[i])*d[i+1]</code> to <code>acc*(d[i]*d[i+1])</code>. The inner multiplication no longer waits for <code>acc</code>, and the main chain is halved. Both bring CPE to 2.51.</p>
+<p>Filling the pipelines takes roughly latency × capacity accumulators, which is 5 × 2 = 10 for FP multiply. Unrolled ten ways, CPE reaches 0.52, almost touching the throughput bound.</p>
+<figure>
+<svg viewBox="0 0 660 212" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="222" y="32" fill="#b9c0ca" font-size="11" text-anchor="end">Original, no optimization</text>
+<rect x="232" y="16" width="312.8" height="22" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="552.8" y="32" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">20.18</text>
+<text x="222" y="66" fill="#b9c0ca" font-size="11" text-anchor="end">Same code, -O1</text>
+<rect x="232" y="50" width="172.7" height="22" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="412.7" y="66" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">11.14</text>
+<text x="222" y="100" fill="#b9c0ca" font-size="11" text-anchor="end">Waste and memory traffic removed</text>
+<rect x="232" y="84" width="77.7" height="22" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="317.7" y="100" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">5.01</text>
+<text x="222" y="134" fill="#b9c0ca" font-size="11" text-anchor="end">Unroll 2, 2 accumulators</text>
+<rect x="232" y="118" width="38.9" height="22" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="318" y="134" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">2.51</text>
+<text x="222" y="168" fill="#b9c0ca" font-size="11" text-anchor="end">Unroll 10, 10 accumulators</text>
+<rect x="232" y="152" width="8.1" height="22" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="248.1" y="168" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">0.52</text>
+<line x1="309.5" y1="8" x2="309.5" y2="186" stroke="#c3a8ff" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="316" y="202" fill="#c3a8ff" font-size="11" text-anchor="start">Latency bound 5.00: a serial chain can't get past it</text>
+</svg>
+<figcaption>Fig 4 · CPE for a product of doubles (shorter is faster): same algorithm, same machine, nearly 40× apart.</figcaption>
+</figure>
+<h3>⑤ Where unrolling ends, and two more traps</h3>
+<p><strong>Register spilling</strong>: if there are more accumulators than registers (about 16 on x86-64), the extras go back to memory and the code slows down. In the book, 20-way unrolling does worse than 10-way.</p>
+<p><strong>Mispredicted branches</strong>: each costs about 19 cycles on the reference machine. The book's example compares two arrays element by element, putting the smaller values in one and the larger in the other. Written as an <code>if</code> with a swap, CPE is about 13.5 on random data and around 3 on predictable data. Written as computing <code>min</code> and <code>max</code> and then assigning both, the compiler can use a <strong>conditional move</strong>, which computes both values and picks one, and CPE stays around 4 whatever the data. Branches that are nearly always predicted correctly, such as loop ends and bounds checks, are not worth worrying about.</p>
+<p><strong>Dependencies through memory</strong>: walking a linked list means loading <code>next</code> before you know where to go, so CPE is pinned at the load latency of 4 and unrolling can't help. Writing an address and reading it straight back creates a hidden chain too. That is what slows the prefix sum <code>p[i] = p[i-1] + a[i]</code>; keeping the previous sum in a local variable fixes it.</p>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · What each technique buys and costs (CPE from the book's Haswell data, product of doubles)</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Technique</th><th>When to use it</th><th>Effect</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Better algorithm / data structure</th><td>Always look here first</td><td>Quadratic to linear; gains grow with size</td><td>Takes thought; invisible on small data</td></tr>
+<tr><th>Code motion, local accumulator</th><td>Almost always</td><td>11.14 → <strong>5.01</strong></td><td>Next to none; you vouch for no aliasing</td></tr>
+<tr><th>Unrolling alone</th><td>Tiny loop bodies, e.g. integer add</td><td>Integer add 1.27 → 1.01; FP multiply unchanged</td><td>Longer code; compilers often do it for you</td></tr>
+<tr><th>Multiple accumulators</th><td>Hot loops stuck at the latency bound</td><td>5.01 → <strong>0.52</strong> (10-way)</td><td>Hard to read; FP results may differ slightly</td></tr>
+<tr><th>Reassociation</th><td>Same, using fewer registers</td><td>5.01 → 2.51 (2-way)</td><td>Also changes FP rounding</td></tr>
+<tr><th>Vector instructions (SIMD)</th><td>Large, regular arrays</td><td>About 4× more (AVX2 doubles)</td><td>Tied to the machine; often needs extended syntax</td></tr>
+<tr><th>Conditional move for a branch</th><td>Tests that go either way at random</td><td>13.5 → about 4</td><td>Computes both sides; slower if the branch was predictable</td></tr>
+</tbody></table></div>
+<p><strong>Why is floating point a special case?</strong> Integer addition and multiplication give the same result however you group them, so the compiler is free to reorder. Floating point rounds, so regrouping can change the result, and by default the compiler leaves that decision to you. Most applications can live with the difference. If your values vary wildly in size or the computation is numerically delicate, check first.</p>
+<p><strong>Where do you look first?</strong> Use <strong>Amdahl's law</strong>: if a piece of code takes 60% of the time and you make it 3 times faster, the whole program is only 1.67 times faster. So profile before you touch anything. The book's case study counts pairs of adjacent words in the complete works of Shakespeare, about 965,000 words. The first version took minutes, and profiling showed nearly all of it in an insertion sort; switching to quicksort cut it to seconds. Fixing too few hash buckets, a poor hash function and a <code>strlen</code> inside a loop brought it to about 0.2 seconds. <strong>That is roughly three orders of magnitude, and no step involved loop unrolling.</strong></p>
+<h2>Why it matters in real systems</h2>
+<p>Numerical libraries such as BLAS, video codecs and columnar database scans rely on unrolling, multiple accumulators and SIMD in their inner loops. In business code the <code>lower1</code> pattern is far more common: a loop hiding inside another loop, such as one database query per row. If an interviewer asks why two pieces of code with the same complexity differ several times in speed, answer in this chapter's order: needless memory traffic, dependency chains, mispredicted branches.</p>
+<div class="ev">
+<div class="evh">Evidence from industry · public sources</div>
+<ul>
+<li><strong>GTA Online (<code>lower1</code> in real life)</strong>: a player, t0st, profiled the game and found it parsing a 10 MB JSON file of about 63,000 entries item by item with <code>sscanf</code>, which called <code>strlen</code> internally every time. Duplicate checking also scanned a whole array per item. Fixing both cut loading from about 6 minutes to 1 minute 50 seconds. According to the author's updates, Rockstar confirmed and shipped a fix, and paid a $10,000 bounty. <span class="src">t0st, <a href="https://nee.lv/2021/02/28/How-I-cut-GTA-Online-loading-times-by-70/" target="_blank" rel="noopener">How I cut GTA Online loading times by 70%</a>, 2021</span></li>
+<li><strong>Google (Jeff Dean and Sanjay Ghemawat)</strong>: they warn that if you disregard performance while building a large system, "you will end up with a flat profile where there are no obvious hotspots", and suggest choosing the faster alternative when it doesn't significantly hurt readability. Their latency table lists a branch mispredict at 5 ns and an L1 cache reference at 0.5 ns. <span class="src"><a href="https://abseil.io/fast/hints.html" target="_blank" rel="noopener">Performance Hints</a>, 2023, updated since</span></li>
+<li><strong>The Go team</strong>: feeding profiles back to the compiler (PGO) lets it inline hot functions with confidence, typically improving CPU usage by 2% to 7%. That is a useful extra, but nowhere near the scale of the manual changes above. <span class="src">Michael Pratt, <a href="https://go.dev/blog/pgo" target="_blank" rel="noopener">Profile-guided optimization in Go 1.21</a>, 2023</span></li>
+<li><strong>simdjson</strong>: the paper presents it as the first standard-compliant JSON parser to process gigabytes per second on a single core. It relies heavily on SIMD and uses a quarter or fewer of the instructions RapidJSON needs. <span class="src">Langdale &amp; Lemire, <a href="https://arxiv.org/abs/1902.08318" target="_blank" rel="noopener">Parsing Gigabytes of JSON per Second</a>, VLDB Journal 2019</span></li>
+</ul>
+</div>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"Unrolling helps because there are fewer tests"</strong>: true only for very light loops such as integer addition. Most of the gain comes from breaking the dependency chain, and unrolling merely makes that possible.</li>
+<li><strong>"Fewer instructions means faster"</strong>: reassociation performs the same number of operations and runs twice as fast. Speed is set by the critical path, not the instruction count.</li>
+<li><strong>"Every branch should go"</strong>: predictable branches are almost free, and removing them can add useless work.</li>
+<li><strong>"Unrolling by hand is good practice"</strong>: it hurts readability, and the best factor changes with the CPU. Compilers have become better at unrolling and vectorizing, so look at what yours generates, then measure.</li>
+<li><strong>The chapter's limits</strong>: its numbers come from Haswell, a 2013 design, and assume the data is in cache. With larger data the bottleneck often shifts to memory, which is Chapter 6's subject. The conclusions carry over; the exact figures need measuring on your own machine.</li>
+<li><strong>"Premature optimization is the root of all evil"</strong>: Knuth goes on to say we should not pass up our opportunities in the critical 3%. The real question is whether you measured first.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>① Compilers only make optimizations they can prove safe; memory aliasing and function side effects are the two big blockers.</p>
+<p>② Don't hide linear work in a loop: <code>strlen</code> in the loop condition turns linear into quadratic.</p>
+<p>③ Measure loops in CPE. Move repeated computation out first, then replace repeated memory access with a local variable.</p>
+<p>④ The latency bound limits serial dependencies; the throughput bound limits the hardware. For FP multiply they are 5.00 and 0.50.</p>
+<p>⑤ Unrolling alone can't pass the latency bound. Multiple accumulators or reassociation shorten the critical path.</p>
+<p>⑥ Filling the pipelines takes about latency × capacity accumulators; go beyond the register count and you lose ground.</p>
+<p>⑦ A mispredicted branch costs about 19 cycles; only unpredictable branches are worth turning into conditional moves.</p>
+<p>⑧ Floating point is not associative, so confirm you can accept the rounding difference before reordering.</p>
+<p>⑨ The order: profile → algorithm → remove wasted work → instruction-level parallelism → SIMD. Amdahl's law caps the gain.</p>
+</div>
+</div>
+<footer>Book Deep Read · This page ≈ the core of the chapter; go to the original for the full examples and extensions.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>

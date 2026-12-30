@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP 第 5 章 · 优化程序性能：内存别名、循环展开与指令级并行 — 专业书籍精读 Book 243</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"姊妹站延伸";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">专业书籍精读 · CSAPP · 第 5 章</p>
+<h1>优化程序性能：编译器不敢替你做的事，和 CPU 等着你喂的活</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 5 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch05-optimizing-performance-book243.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+<div class="mode mode-pop">
+<h2>这一章讲什么？</h2>
+<p>同一台电脑、同一件事，两个人写的程序，一个眨眼就完，一个要转半天圈。算法一样，机器一样，差在哪？这一章讲的就是：<strong>程序的写法怎么决定它跑多快，哪些事机器会自动帮你，哪些事只能你自己来。</strong></p>
+<h2>先说个怪事</h2>
+<p>有款很火的联机游戏，进游戏要等好几分钟，玩家骂了好多年。后来一位玩家自己动手查，发现问题小得离谱：程序在读一份很长的清单，<strong>每读一项，都要先把整份清单从头数到尾，看看总共多长</strong>。清单有好几万项，就数了好几万遍。改掉这一处和另一处类似的笨办法，等待时间少了七成。</p>
+<h2>旧世界为什么难</h2>
+<p>程序员写的代码，要由一个叫「编译器」的翻译，转成机器能懂的话。它顺手会把啰嗦的地方改精简，但它像一位<strong>极其谨慎的翻译</strong>：只要有一丁点可能改变原意，就宁可照搬。你写「每次都数一遍」，它不敢断定这是多余的，只好老老实实地数。</p>
+<h2>它是怎么做到的</h2>
+<p><strong>第一步，别做重复的活。</strong>数一次，把结果记在手边的便签上，以后看便签就行，不必每次跑去仓库翻账本。</p>
+<p><strong>第二步，别让大家排成一条线。</strong>现代处理器像一个有好几位收银员的超市。算总账时，如果规定「必须等上一件加完，才能加下一件」，那就只有一位在忙，其余都在干等。改成分几堆同时算，最后把几个小计加起来，所有人都动了起来。</p>
+<p><strong>第三步，少让机器猜。</strong>处理器遇到岔路会先猜一边走。规律的路它几乎总能猜中，毫无规律的路就常常要退回来重走。</p>
+<h2>带来了什么 / 该怎么选</h2>
+<p>书里一个简单的「把一串数乘起来」的小程序，靠这几步快了好几十倍，算法一点没换。代价是代码会变长、变难读，所以<strong>先量一量时间花在哪，只改真正慢的那一小块</strong>。</p>
+<h2>一句话记住</h2>
+<p>让程序变快就三件事：<strong>别重复干活，别让帮手干等，先量再改。</strong></p>
+<p class="switch-hint">想看编译器到底被什么卡住、两个「速度极限」怎么算，以及循环展开和多路累积怎么一步步逼近它？ <a data-mode="deep">→ 切到精读版</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>一句话</h2>
+<p class="lead">你以为开了 <code>-O2</code>，性能就是编译器的事；其实编译器<strong>只敢做它能证明安全的改动</strong>，而最值钱的那几步它往往证明不了。这一章拿一个求和 / 求积的小循环当靶子，一步步从每个元素 20 个周期压到半个周期，顺路讲清两件事：<strong>什么挡住了编译器，什么限制了 CPU。</strong></p>
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>编译器优化级别（<code>-O1</code>、<code>-O2</code>）</strong>：告诉 GCC 花多大力气改写代码；数字越大改得越激进。</li>
+<li><strong>指针（pointer）</strong>：存着内存地址的变量；<code>*p</code> 就是去那个地址读或写。</li>
+<li><strong>寄存器（register）</strong>：CPU 内部的十几个高速存储格，比内存快得多。</li>
+<li><strong>时钟周期（clock cycle）</strong>：CPU 的节拍，3 GHz 即每秒 30 亿拍。</li>
+<li><strong>流水线（pipeline）</strong>：把一次运算切成几步，前一个没做完，后一个就能进来（见第 4 章）。</li>
+<li><strong>分支预测（branch prediction）</strong>：条件还没算出来，CPU 先猜往哪走；猜错就作废重来。</li>
+<li><strong>向量指令（SIMD）</strong>：一条指令同时处理多个数，如 AVX2 一次算 4 个 double。</li>
+<li><strong>剖析（profiling）</strong>：跑一遍程序，统计时间花在了哪些函数上。</li>
+</ul>
+</div>
+<h2>坐标</h2>
+<p>全书第 5 章，Part I「程序结构与执行」。上承第 3 章的汇编和第 4 章的流水线，把它们变成可操作的调优方法；下启第 6 章存储器层次，本章假设数据都在高速缓存里，缓存不命中的代价留给下一章。</p>
+<h2>这章要解决什么</h2>
+<p>书里的 <code>lower1</code> 把字符串转成小写，循环条件写的是 <code>i &lt; strlen(s)</code>。C 的 <code>strlen</code> 要从头扫到结尾才知道长度，所以每转一个字符就扫一遍全串，<strong>总工作量随长度的平方增长</strong>。处理约一百万个字符，它要十几分钟；把 <code>strlen</code> 提到循环外面，只要几毫秒。小数据测试时毫无异样，上线遇到长输入才爆炸。</p>
+<p>为什么编译器不顺手提出来？因为循环体在改 <code>s</code>，它得证明长度不会变，而这超出了它的把握。本章要回答的就是：<strong>哪些活必须人来做，做到什么程度算到头。</strong>作者的次序是：先选对算法和数据结构，再写出编译器能优化的代码，最后才针对处理器榨并行。</p>
+<h2>核心内容，讲透</h2>
+<h3>① 编译器为什么束手束脚：两大优化障碍</h3>
+<p>编译器必须保证优化前后行为一致，哪怕调用者用法古怪。书中把挡路的东西叫<strong>优化障碍（optimization blocker）</strong>，主要有两个。</p>
+<p><strong>内存别名（memory aliasing）</strong>：两个指针可能指向同一处。看似等价的两种写法：<code>*xp += *yp</code> 做两遍，或 <code>*xp += 2 * *yp</code> 做一遍。若 <code>xp</code> 和 <code>yp</code> 相同，前者把值变成 4 倍，后者变成 3 倍。编译器不知道你会不会这么调用，只能保留慢的那种。</p>
+<figure>
+<svg viewBox="0 0 660 220" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="20" y="28" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">每步都写回内存：结果 36</text>
+<rect x="20" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="36" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="54" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="70" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="88" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="104" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="70" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">初始</text>
+<rect x="148" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="164" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="182" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="198" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="216" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="232" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1</text>
+<text x="198" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">dest 置 1</text>
+<rect x="276" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="292" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="310" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="326" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="344" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="360" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<text x="326" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 0</text>
+<rect x="404" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="420" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="438" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="454" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="472" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="488" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">6</text>
+<text x="454" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 1</text>
+<rect x="532" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="548" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="566" y="40" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="582" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="600" y="40" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="616" y="59" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">36</text>
+<text x="582" y="86" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 2</text>
+<text x="20" y="118" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">先攒在局部变量，最后写一次：结果 30</text>
+<rect x="20" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="36" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="54" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="70" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="88" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="104" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="70" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">初始</text>
+<rect x="148" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="164" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="182" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="198" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="216" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="232" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="198" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 0 · acc=2</text>
+<rect x="276" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="292" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="310" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="326" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="344" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="360" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="326" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 1 · acc=6</text>
+<rect x="404" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="420" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="438" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="454" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="472" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="488" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<text x="454" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">i = 2 · acc=30</text>
+<rect x="532" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="548" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="566" y="130" width="32" height="28" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="582" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="600" y="130" width="32" height="28" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="616" y="149" fill="#e7ebf1" font-size="12" text-anchor="middle" font-family="SF Mono,Menlo,monospace">30</text>
+<text x="582" y="176" fill="#7c8593" font-size="10.5" text-anchor="middle">写回</text>
+<text x="20" y="206" fill="#c3a8ff" font-size="11.5" text-anchor="start">数组 [2, 3, 5] 求积，结果恰好存进数组自己的最后一格：两种写法答案不同。</text>
+</svg>
+<figcaption>图 1 · 别名让「等价改写」不再等价，所以编译器不敢替你改。</figcaption>
+</figure>
+<p><strong>函数调用的副作用</strong>：<code>f()+f()+f()+f()</code> 能不能改成 <code>4*f()</code>？如果 <code>f</code> 每次都给一个全局计数器加一，答案就不同。编译器通常假定最坏情况，照原样调用。把函数体直接展开到调用处的<strong>内联（inlining）</strong>能缓解，但前提是编译器看得见函数体。</p>
+<h3>② 尺子 CPE，与三步「搬走多余的活」</h3>
+<p>书中用 <strong>CPE（cycles per element，每个元素花几个周期）</strong>衡量循环。总时间约等于「固定开销 + CPE × 元素数」，CPE 就是那条直线的斜率，数据一多，只有它重要。</p>
+<p>靶子函数把向量里所有元素相加或相乘。最初的版本不开优化，double 求积的 CPE 是 20.18，开 <code>-O1</code> 降到 11.14。接下来的三步都不需要懂 CPU：</p>
+<ul>
+<li><strong>代码移动（code motion）</strong>：把循环里每次都算、结果却不变的东西（求长度）挪到循环外。</li>
+<li><strong>减少过程调用</strong>：不再逐个调用带边界检查的取元素函数，直接拿到数组首地址访问。单做这步几乎没有提速，因为真正的瓶颈还在别处。</li>
+<li><strong>消除不必要的内存引用</strong>：原来每一步都从 <code>*dest</code> 读出、算完再写回；改成攒在局部变量 <code>acc</code> 里，最后写一次。<strong>CPE 从 11 左右一下降到 5.01</strong>。</li>
+</ul>
+<p>第三步正是图 1 的情形：编译器因为别名不敢做，而你知道 <code>dest</code> 不会指向数组内部，一个局部变量就等于替它作了担保。</p>
+<h3>③ 现代处理器：表面按顺序，里面乱成一锅</h3>
+<figure>
+<svg viewBox="0 0 660 232" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b9df9"/></marker></defs>
+<defs><marker id="p2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b6cf5"/></marker></defs>
+<rect x="20" y="20" width="620" height="74" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="34" y="40" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">指令控制单元 ICU</text>
+<rect x="34" y="50" width="176" height="32" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="122.0" y="70" fill="#e7ebf1" font-size="11" text-anchor="middle">取指 + 分支预测</text>
+<rect x="240" y="50" width="176" height="32" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="328.0" y="70" fill="#e7ebf1" font-size="11" text-anchor="middle">译码成微操作</text>
+<rect x="446" y="50" width="180" height="32" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="536.0" y="70" fill="#e7ebf1" font-size="11" text-anchor="middle">退役：按序确认结果</text>
+<line x1="211" y1="66" x2="239" y2="66" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#p1)"/>
+<line x1="328" y1="83" x2="328" y2="127" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#p1)"/>
+<text x="338" y="112" fill="#b9c0ca" font-size="10.5" text-anchor="start">微操作</text>
+<rect x="20" y="128" width="620" height="92" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="34" y="148" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">执行单元 EU：操作数一到齐就开工，不管先后（乱序）</text>
+<rect x="34" y="160" width="140" height="46" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="104" y="180" fill="#e7ebf1" font-size="11" text-anchor="middle">整数运算</text>
+<text x="104" y="196" fill="#8fbaff" font-size="10" text-anchor="middle">4 个单元</text>
+<rect x="184" y="160" width="140" height="46" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="254" y="180" fill="#e7ebf1" font-size="11" text-anchor="middle">浮点乘</text>
+<text x="254" y="196" fill="#8fbaff" font-size="10" text-anchor="middle">2 个 · 延迟 5</text>
+<rect x="334" y="160" width="140" height="46" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="404" y="180" fill="#e7ebf1" font-size="11" text-anchor="middle">浮点加</text>
+<text x="404" y="196" fill="#8fbaff" font-size="10" text-anchor="middle">1 个 · 延迟 3</text>
+<rect x="484" y="160" width="140" height="46" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="554" y="180" fill="#e7ebf1" font-size="11" text-anchor="middle">加载</text>
+<text x="554" y="196" fill="#8fbaff" font-size="10" text-anchor="middle">2 个 · 延迟 4</text>
+<line x1="590" y1="127" x2="590" y2="84" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#p2)"/>
+<text x="582" y="112" fill="#c3a8ff" font-size="10.5" text-anchor="end">结果、预测对错</text>
+</svg>
+<figcaption>图 2 · 乱序处理器的抽象模型；单元数与延迟为书中参考机（Intel Haswell）的数据。</figcaption>
+</figure>
+<p>CPU 每拍能启动好几个操作（<strong>超标量，superscalar</strong>），也不严格按代码顺序执行（<strong>乱序，out-of-order</strong>），只要最终效果看起来像按顺序就行。预测路径上的结果先扣着，确认猜对了才「退役」生效。</p>
+<p>每个运算有三个数：<strong>延迟</strong>（做完要几拍）、<strong>发射时间</strong>（隔几拍能再收一个）、<strong>容量</strong>（有几个这样的单元）。Haswell 的浮点乘是 5、1、2：一次要 5 拍，但每拍能同时收两个新的。由此得出两条极限：</p>
+<ul>
+<li><strong>延迟界限（latency bound）</strong>：每次运算必须等上一次结果时，最快就是一个延迟一个元素，浮点乘为 5.00。</li>
+<li><strong>吞吐量界限（throughput bound）</strong>：所有单元全满时的极限，浮点乘为 0.50。</li>
+</ul>
+<p>第②步后的 5.01，恰好撞上延迟界限。<strong>两个乘法器各五级流水，本可同时加工 10 个乘法，现在只有 1 个。</strong>差的这十倍，就是下一步的空间。</p>
+<h3>④ 打断依赖链：多路累积与重新结合</h3>
+<p>瓶颈叫<strong>关键路径（critical path）</strong>：一串必须前后相接的运算。<code>acc = acc * d[i]</code> 每一步都要等上一步的 <code>acc</code>。<strong>循环展开（loop unrolling）</strong>让一轮处理多个元素，减少计数和判断的开销，但只展开没有用：浮点乘仍是 5.01，因为链子一节没少。</p>
+<figure>
+<svg viewBox="0 0 660 342" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b9df9"/></marker></defs>
+<defs><marker id="c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b6cf5"/></marker></defs>
+<text x="20" y="22" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">只展开（或不展开）：一条长链</text>
+<circle cx="50" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="50" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="50" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d0</text>
+<line x1="63" y1="66" x2="98" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="112" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="112" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="112" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d1</text>
+<line x1="125" y1="66" x2="160" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="174" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="174" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="174" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d2</text>
+<line x1="187" y1="66" x2="222" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="236" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="236" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="236" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d3</text>
+<line x1="249" y1="66" x2="284" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="298" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="298" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="298" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d4</text>
+<line x1="311" y1="66" x2="346" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="360" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="360" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="360" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d5</text>
+<line x1="373" y1="66" x2="408" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="422" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="422" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="422" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d6</text>
+<line x1="435" y1="66" x2="470" y2="66" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="484" cy="66" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="484" y="70" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="484" y="40" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d7</text>
+<text x="520" y="70" fill="#c3a8ff" font-size="11" text-anchor="start">8 次接力 · CPE 5.01</text>
+<text x="20" y="112" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">两路累积：奇偶各攒一份，最后合并</text>
+<circle cx="50" cy="148" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="50" y="152" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="50" y="131" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d0</text>
+<line x1="63" y1="148" x2="98" y2="148" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="112" cy="148" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="112" y="152" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="112" y="131" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d2</text>
+<line x1="125" y1="148" x2="160" y2="148" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="174" cy="148" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="174" y="152" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="174" y="131" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d4</text>
+<line x1="187" y1="148" x2="222" y2="148" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="236" cy="148" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="236" y="152" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="236" y="131" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d6</text>
+<circle cx="50" cy="196" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="50" y="200" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="50" y="179" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d1</text>
+<line x1="63" y1="196" x2="98" y2="196" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="112" cy="196" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="112" y="200" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="112" y="179" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d3</text>
+<line x1="125" y1="196" x2="160" y2="196" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="174" cy="196" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="174" y="200" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="174" y="179" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d5</text>
+<line x1="187" y1="196" x2="222" y2="196" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="236" cy="196" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="236" y="200" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="236" y="179" fill="#7c8593" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d7</text>
+<circle cx="310" cy="172" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="310" y="176" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="249" y1="151" x2="297" y2="168" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<line x1="249" y1="193" x2="297" y2="176" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<text x="340" y="176" fill="#c3a8ff" font-size="11" text-anchor="start">两条链并排 · CPE 2.51</text>
+<text x="20" y="240" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">重新结合：先算相邻两个，再乘进总积</text>
+<circle cx="50" cy="275" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="50" y="279" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="50" y="258" fill="#7c8593" font-size="9.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d0·d1</text>
+<circle cx="50" cy="316" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="50" y="320" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="50" y1="288" x2="50" y2="302" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<line x1="63" y1="316" x2="98" y2="316" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="112" cy="275" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="112" y="279" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="112" y="258" fill="#7c8593" font-size="9.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d2·d3</text>
+<circle cx="112" cy="316" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="112" y="320" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="112" y1="288" x2="112" y2="302" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<line x1="125" y1="316" x2="160" y2="316" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="174" cy="275" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="174" y="279" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="174" y="258" fill="#7c8593" font-size="9.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d4·d5</text>
+<circle cx="174" cy="316" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="174" y="320" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="174" y1="288" x2="174" y2="302" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<line x1="187" y1="316" x2="222" y2="316" stroke="#9b6cf5" stroke-width="1.5" marker-end="url(#c2)"/>
+<circle cx="236" cy="275" r="13" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.5"/>
+<text x="236" y="279" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<text x="236" y="258" fill="#7c8593" font-size="9.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">d6·d7</text>
+<circle cx="236" cy="316" r="13" fill="rgba(155,108,245,0.28)" stroke="#9b6cf5" stroke-width="1.5"/>
+<text x="236" y="320" fill="#e7ebf1" font-size="13" text-anchor="middle">×</text>
+<line x1="236" y1="288" x2="236" y2="302" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#c1)"/>
+<text x="290" y="274" fill="#8fbaff" font-size="11" text-anchor="start">← 这一排互不依赖，可以同时算</text>
+<text x="290" y="320" fill="#c3a8ff" font-size="11" text-anchor="start">← 主链只剩一半 · CPE 2.51</text>
+</svg>
+<figcaption>图 3 · 8 个元素的乘法依赖图。紫色是关键路径：缩短它，才真的变快。</figcaption>
+</figure>
+<p>两种办法能剪短它。<strong>多路累积（multiple accumulators）</strong>：偶数下标攒进 <code>acc0</code>，奇数攒进 <code>acc1</code>，最后相乘，两条链并行。<strong>重新结合（reassociation）</strong>：只挪一对括号，把 <code>(acc*d[i])*d[i+1]</code> 改成 <code>acc*(d[i]*d[i+1])</code>，括号里的乘法不必等 <code>acc</code>，主链减半。两者都把 CPE 降到 2.51。</p>
+<p>要填满流水线，大约需要「延迟 × 容量」路，浮点乘就是 5 × 2 = 10 路。展开 10 路后 CPE 到 0.52，几乎贴着吞吐量界限。</p>
+<figure>
+<svg viewBox="0 0 660 212" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="222" y="32" fill="#b9c0ca" font-size="11" text-anchor="end">原始代码，不开优化</text>
+<rect x="232" y="16" width="312.8" height="22" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="552.8" y="32" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">20.18</text>
+<text x="222" y="66" fill="#b9c0ca" font-size="11" text-anchor="end">同一份代码，-O1</text>
+<rect x="232" y="50" width="172.7" height="22" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="412.7" y="66" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">11.14</text>
+<text x="222" y="100" fill="#b9c0ca" font-size="11" text-anchor="end">消除重复与内存读写</text>
+<rect x="232" y="84" width="77.7" height="22" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="317.7" y="100" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">5.01</text>
+<text x="222" y="134" fill="#b9c0ca" font-size="11" text-anchor="end">2 路展开 + 2 路累积</text>
+<rect x="232" y="118" width="38.9" height="22" rx="7" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.3"/>
+<text x="318" y="134" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">2.51</text>
+<text x="222" y="168" fill="#b9c0ca" font-size="11" text-anchor="end">10 路展开 + 10 路累积</text>
+<rect x="232" y="152" width="8.1" height="22" rx="7" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.8"/>
+<text x="248.1" y="168" fill="#e7ebf1" font-size="11.5" text-anchor="start" font-family="SF Mono,Menlo,monospace">0.52</text>
+<line x1="309.5" y1="8" x2="309.5" y2="186" stroke="#c3a8ff" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="316" y="202" fill="#c3a8ff" font-size="11" text-anchor="start">延迟界限 5.00：不打断依赖链就越不过去</text>
+</svg>
+<figcaption>图 4 · double 求积的 CPE（越短越快）：同一算法、同一台机器，相差近 40 倍。</figcaption>
+</figure>
+<h3>⑤ 展开的尽头，和另外两个坑</h3>
+<p><strong>寄存器溢出（register spilling）</strong>：累积变量多过可用寄存器（x86-64 约 16 个），多出来的得放回内存，反而变慢。书中展开到 20 路就不如 10 路。</p>
+<p><strong>分支猜错</strong>：参考机上一次约罚 19 个周期。书中的例子是逐个比较两个数组、把小的放一边大的放另一边：用 <code>if</code> 交换的写法，在随机数据上 CPE 约 13.5，在有规律的数据上只有 3 左右；改成先算出 <code>min</code> 和 <code>max</code> 再赋值，编译器便能用<strong>条件传送（conditional move）</strong>，即两个值都算好再选一个，数据怎样都稳定在 4 左右。但循环结尾、边界检查这种几乎总猜对的分支，不必操心。</p>
+<p><strong>内存上的依赖</strong>：链表遍历要先读出 <code>next</code> 才知道下一个在哪，CPE 被加载延迟钉死在 4，怎么展开都没用。刚写进某地址又立刻读它，也会形成一条隐蔽的链：前缀和 <code>p[i] = p[i-1] + a[i]</code> 就慢在这里，把上一个和留在局部变量里即可。</p>
+<h2>关键权衡与选型</h2>
+<p class="tcap">表 1 · 每种手段换来什么、赔上什么（CPE 为原书 Haswell 数据，double 求积）</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>手段</th><th>什么时候用</th><th>效果</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>换算法 / 数据结构</th><td>永远先看这一条</td><td>平方变线性，规模越大赚越多</td><td>要想清楚；小数据时看不出好处</td></tr>
+<tr><th>移出循环、局部变量累积</th><td>几乎总该做</td><td>11.14 → <strong>5.01</strong></td><td>几乎没有；你要保证没有别名</td></tr>
+<tr><th>只做循环展开</th><td>循环体极小，如整数加</td><td>整数加 1.27 → 1.01；浮点乘不变</td><td>代码变长；编译器常能代劳</td></tr>
+<tr><th>多路累积</th><td>已撞上延迟界限的热点</td><td>5.01 → <strong>0.52</strong>（10 路）</td><td>难读；浮点结果可能有微小差别</td></tr>
+<tr><th>重新结合</th><td>同上，想少占寄存器</td><td>5.01 → 2.51（2 路）</td><td>同样改变浮点舍入</td></tr>
+<tr><th>向量指令 SIMD</th><td>大块规整的数组</td><td>再快约 4 倍（AVX2 double）</td><td>依赖具体机型；常要用扩展语法</td></tr>
+<tr><th>条件传送代替分支</th><td>方向随机的判断</td><td>13.5 → 约 4</td><td>两边都要算；分支好猜时反而更慢</td></tr>
+</tbody></table></div>
+<p><strong>浮点为什么要单独当心？</strong>整数加乘怎么结合结果都一样，编译器可以自行重排。浮点会舍入，换个结合顺序结果可能不同，编译器默认不敢动，要你来决定。多数应用能接受这点差别；数据里大小悬殊、对数值稳定性敏感的计算则要先验证。</p>
+<p><strong>先看哪里？</strong>用 <strong>Amdahl 定律</strong>判断：一段代码只占总时间的 60%，把它提速 3 倍，整体也只快 1.67 倍。所以先剖析，再动手。书中的案例是统计莎士比亚全集（约 96.5 万词）里相邻词对的频率：起初要几分钟，剖析发现时间几乎全耗在插入排序上，换成快速排序就降到几秒；再依次修掉哈希桶太少、哈希函数太差和循环里的 <code>strlen</code>，最终约 0.2 秒，<strong>快了约三个数量级，没有一步用到循环展开。</strong></p>
+<h2>为什么重要 / 落到真实系统</h2>
+<p>BLAS 等数值库、视频编解码、数据库的列式扫描，内层循环用的就是「展开 + 多路累积 + SIMD」。而业务代码里更常见的是 <code>lower1</code> 那一类：循环里藏着一个看不见的循环，比如逐条查数据库。面试问「两段复杂度相同的代码为什么差几倍」，按本章的顺序答：多余的内存读写、依赖链、分支猜错。</p>
+<div class="ev">
+<div class="evh">大厂实证 · 公开资料中的说法</div>
+<ul>
+<li><strong>GTA Online（<code>lower1</code> 的真实翻版）</strong>：玩家 t0st 剖析发现，加载时用 <code>sscanf</code> 逐项解析一份 10 MB、约 6.3 万项的 JSON，而 <code>sscanf</code> 内部每次都调 <code>strlen</code>；去重又是逐个比对整个数组。修好两处，加载从约 6 分钟降到 1 分 50 秒。据作者更新，Rockstar 确认并发布了修复，还给了 1 万美元奖金。<span class="src">t0st, <a href="https://nee.lv/2021/02/28/How-I-cut-GTA-Online-loading-times-by-70/" target="_blank" rel="noopener">How I cut GTA Online loading times by 70%</a>, 2021</span></li>
+<li><strong>Google（Jeff Dean 与 Sanjay Ghemawat）</strong>：提醒若开发大系统时完全不顾性能，最后会得到「没有明显热点的扁平剖析图」，无从下手；建议在不明显损害可读性时，直接选更快的写法。他们的延迟表把分支猜错记为 5 ns，L1 缓存读取为 0.5 ns。<span class="src"><a href="https://abseil.io/fast/hints.html" target="_blank" rel="noopener">Performance Hints</a>, 2023 起更新</span></li>
+<li><strong>Go 团队</strong>：把剖析结果喂回编译器（PGO），让它放心内联热点函数，典型负载的 CPU 占用改善 2%–7%。这是有用的补充，但远不及上面人工改动的量级。<span class="src">Michael Pratt, <a href="https://go.dev/blog/pgo" target="_blank" rel="noopener">Profile-guided optimization in Go 1.21</a>, 2023</span></li>
+<li><strong>simdjson</strong>：论文称它是首个单核每秒解析数 GB 的合规 JSON 解析器，大量使用 SIMD，指令数只有 RapidJSON 的四分之一或更少。<span class="src">Langdale &amp; Lemire, <a href="https://arxiv.org/abs/1902.08318" target="_blank" rel="noopener">Parsing Gigabytes of JSON per Second</a>, VLDB Journal 2019</span></li>
+</ul>
+</div>
+<h2>易错点与争议</h2>
+<ul>
+<li><strong>「循环展开能提速，是因为少了判断」</strong>：只对整数加这种极轻的循环成立。真正的大头来自打断依赖链，展开只是为它铺路。</li>
+<li><strong>「指令越少越快」</strong>：重新结合前后的运算次数一样多，速度却差一倍。决定速度的是关键路径，不是指令条数。</li>
+<li><strong>「分支都该消灭」</strong>：可预测的分支几乎免费，强行去掉反而多做无用功。</li>
+<li><strong>「手工展开是好习惯」</strong>：代码变难读，换个 CPU 最优路数也会变。编译器如今更擅长自动展开和向量化，先看它生成了什么、再实测。</li>
+<li><strong>本章的边界</strong>：数字来自 2013 年的 Haswell，且假设数据都在缓存里。数据一大，瓶颈往往转到内存，那时该读的是第 6 章；结论可迁移，具体数值要在自己的机器上重测。</li>
+<li><strong>「过早优化是万恶之源」</strong>：Knuth 的原话后面还有半句，不该放过那关键的 3%。分歧不在要不要优化，而在有没有先量。</li>
+</ul>
+<h2>要点</h2>
+<div class="tl">
+<p>① 编译器只做能证明安全的优化；内存别名和函数副作用是两大障碍。</p>
+<p>② 循环里别藏线性操作：<code>strlen</code> 放在循环条件里，就把线性变成了平方。</p>
+<p>③ 用 CPE 量循环；先搬走重复计算，再用局部变量代替反复读写内存。</p>
+<p>④ 延迟界限是串行依赖的极限，吞吐量界限是硬件的极限；浮点乘分别是 5.00 和 0.50。</p>
+<p>⑤ 只展开越不过延迟界限；多路累积或重新结合才能剪短关键路径。</p>
+<p>⑥ 填满流水线约需「延迟 × 容量」路；路数超过寄存器数量就会倒退。</p>
+<p>⑦ 分支猜错一次约罚 19 个周期，只有难预测的分支才值得改成条件传送。</p>
+<p>⑧ 浮点不满足结合律，重排前要确认能接受舍入差异。</p>
+<p>⑨ 次序：剖析 → 算法 → 去掉多余的活 → 指令级并行 → SIMD；Amdahl 定律决定收益上限。</p>
+</div>
+</div>
+<footer>专业书籍精读 · 读完这页 ≈ 拿到这一章的核心；想要完整案例与延伸，再去翻原书。</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>
