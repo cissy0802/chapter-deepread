@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP Ch 6 · The Memory Hierarchy: Locality, Caches and the Memory Mountain — Book Deep Read 244</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · CSAPP · Chapter 6</p>
+<h1>The Memory Hierarchy: Fast Arithmetic Is Useless If the Data Is Far Away</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 6 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch06-memory-hierarchy-book244.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>The processor in your computer can add two numbers in almost no time. What takes time is <strong>waiting for the numbers to arrive</strong>. This chapter is about how the machine keeps commonly used things close by, and how a program can work with it instead of against it.</p>
+<h2>First, something odd</h2>
+<p>Take a huge table and add up every number in it. Ann goes <strong>row by row</strong>; Ben goes <strong>column by column</strong>. Same numbers, same count of additions, same answer. Yet once the table is big, Ben can be several times slower. He did no extra arithmetic. He lost the time fetching.</p>
+<h2>Why it was hard</h2>
+<p>Storage has a stubborn habit: <strong>the fast kind is small and expensive, the big kind is cheap and slow</strong>. Over a few decades processors got thousands of times faster, while fetching something from memory got only about ten times faster. Picture a chef with lightning knife skills who has to drive to the supermarket for every single onion.</p>
+<h2>How it works</h2>
+<p><strong>First, keep things in layers.</strong> What you are using sits on the counter, what you need today is in the fridge, and the supermarket has everything. The counter is the smallest and the handiest. The chef checks the counter first, then the fridge, and only then leaves the house.</p>
+<p><strong>Second, bring back more than you asked for.</strong> Nobody drives out for one egg, so the machine always <strong>carries whole cartons</strong>: ask for one number and its neighbours come along. Ann's next number is already in the carton. Ben uses one egg from each carton and then needs another carton.</p>
+<p><strong>Third, keep what you just used.</strong> When the counter is full, something has to go, usually whatever has sat untouched the longest. The bet is that things used a moment ago will be needed again soon.</p>
+<h2>What it buys you, and how to choose</h2>
+<p>Most work naturally reuses a few things and moves through the rest in order, so the bet usually pays off and the whole computer feels both big and fast. Your part is to <strong>store things together if you use them together, and go through them in order</strong>. The catch is that it only helps if you play along: grab items at random and every one is a long trip.</p>
+<h2>One line to remember</h2>
+<p>A slow program is often not calculating slowly; it is <strong>making too many trips</strong>.</p>
+<p class="switch-hint">Want to see how a cache actually finds data, why swapping loops can change speed more than 30-fold, and how to write cache-friendly code? <a data-mode="deep">→ Switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>In one sentence</h2>
+<p class="lead">You may think of memory as one big array where every element is equally quick to reach. In fact the same read <strong>can take 4 cycles or 200</strong>, depending on where the data happens to be. This chapter explains how hardware gets most reads to land at the fast end (locality and caches), and how to write code that helps.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Clock cycle</strong>: the CPU's heartbeat; at 3 GHz there are 3 billion per second, about 0.33 ns each.</li>
+<li><strong>Register</strong>: one of a dozen or so storage slots inside the CPU, available with no wait.</li>
+<li><strong>Main memory</strong>: the RAM sticks in your machine; contents vanish when power is cut.</li>
+<li><strong>Memory address</strong>: the house number of each byte, written as a string of bits.</li>
+<li><strong>Latency and throughput</strong>: how long one fetch takes, versus how much you can move per second.</li>
+<li><strong>double</strong>: an 8-byte decimal number. C stores two-dimensional arrays by row, so elements of one row sit side by side.</li>
+<li><strong>Matrix multiplication</strong>: each result cell pairs up a row on the left with a column on the right, multiplies and sums; in code, three nested loops.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 6 closes Part I, "Program Structure and Execution". Chapter 5 assumed all data was already in cache; this chapter covers what happens when it is not. Chapter 9, on virtual memory, reuses the same idea with main memory acting as a cache for disk.</p>
+<h2>The problem it solves</h2>
+<p>The book compares 1985 with 2015: effective CPU cycle time shrank roughly 2,000-fold, DRAM access time only about 10-fold, disk seek time about 25-fold. The gap kept widening. If every read went straight to main memory, the CPU would idle for around 200 cycles each time, and the half-cycles so carefully won in Chapter 5 would mean nothing.</p>
+<p>No storage technology is fast, large and cheap at once; physics and cost see to that. So the question becomes: <strong>can a little fast storage plus a lot of slow storage be made to look both fast and large?</strong> Yes, on one condition: the program's accesses must follow a pattern.</p>
+<h2>The core ideas, explained</h2>
+<h3>1. Every kind of storage has its own temperament</h3>
+<ul>
+<li><strong>SRAM</strong>: six transistors per bit. Stable, fast, expensive; used for caches.</li>
+<li><strong>DRAM</strong>: one capacitor and one transistor per bit. Dense and cheap, but the charge leaks, so it needs constant refreshing, and it is slower. Used for main memory.</li>
+<li><strong>Disk</strong>: finds data by moving an arm and waiting for a platter to spin. The book's worked example has 9 ms of seek, 4 ms of rotation and 0.02 ms of transfer: <strong>nearly all the time goes on reaching the first byte</strong>, and the rest come almost free.</li>
+<li><strong>SSD</strong>: no moving parts, so random reads are far quicker. But a page can be rewritten only after its whole block is erased, which makes random writes harder than reads, and blocks wear out after a limited number of erases.</li>
+</ul>
+<p>They share one trait: <strong>finding the place is expensive, taking a bit extra is cheap</strong>. So every level moves data in blocks, and the slower the level, the bigger the block.</p>
+<figure>
+<svg viewBox="0 0 660 268" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="210" y="20" font-size="11" fill="#7c8593" text-anchor="middle">Level (bigger and cheaper going down)</text>
+<text x="462" y="20" font-size="11" fill="#7c8593" text-anchor="middle">Typical size</text>
+<text x="580" y="20" font-size="11" fill="#7c8593" text-anchor="middle">Cycles, approx.</text>
+<rect x="135.0" y="32" width="150" height="30" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="210" y="52" font-size="12" fill="#e7ebf1" text-anchor="middle" font-weight="700">Registers</text>
+<text x="462" y="52" font-size="11.5" fill="#b9c0ca" text-anchor="middle">hundreds of bytes</text>
+<text x="580" y="52" font-size="12.5" fill="#c3a8ff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">0</text>
+<rect x="111.0" y="70" width="198" height="30" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="210" y="90" font-size="12" fill="#e7ebf1" text-anchor="middle" font-weight="700">L1 cache</text>
+<text x="462" y="90" font-size="11.5" fill="#b9c0ca" text-anchor="middle">32 KB</text>
+<text x="580" y="90" font-size="12.5" fill="#c3a8ff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">4</text>
+<rect x="87.0" y="108" width="246" height="30" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="210" y="128" font-size="12" fill="#e7ebf1" text-anchor="middle" font-weight="700">L2 cache</text>
+<text x="462" y="128" font-size="11.5" fill="#b9c0ca" text-anchor="middle">256 KB</text>
+<text x="580" y="128" font-size="12.5" fill="#c3a8ff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">10</text>
+<rect x="63.0" y="146" width="294" height="30" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="210" y="166" font-size="12" fill="#e7ebf1" text-anchor="middle" font-weight="700">L3 cache</text>
+<text x="462" y="166" font-size="11.5" fill="#b9c0ca" text-anchor="middle">8 MB</text>
+<text x="580" y="166" font-size="12.5" fill="#c3a8ff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">50</text>
+<rect x="39.0" y="184" width="342" height="30" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="210" y="204" font-size="12" fill="#e7ebf1" text-anchor="middle" font-weight="700">Main memory (DRAM)</text>
+<text x="462" y="204" font-size="11.5" fill="#b9c0ca" text-anchor="middle">GBs</text>
+<text x="580" y="204" font-size="12.5" fill="#c3a8ff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">200</text>
+<rect x="15.0" y="222" width="390" height="30" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="210" y="242" font-size="12" fill="#e7ebf1" text-anchor="middle" font-weight="700">Local disk</text>
+<text x="462" y="242" font-size="11.5" fill="#b9c0ca" text-anchor="middle">TBs</text>
+<text x="580" y="242" font-size="12.5" fill="#c3a8ff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">100,000</text>
+</svg>
+<figcaption>Fig 1 · The memory hierarchy. The violet tiers are hardware-managed caches; every level caches the one below it.</figcaption>
+</figure>
+<h3>2. Locality: what the whole trick rests on</h3>
+<p><strong>Locality</strong> is a habit programs have, and it comes in two forms. <strong>Temporal locality</strong>: something used just now will be used again soon, like the running total in a loop. <strong>Spatial locality</strong>: use one thing and you will soon use its neighbours, like walking down an array.</p>
+<p>Spatial locality is measured by <strong>stride</strong>, the number of elements between consecutive accesses. Stride 1 is best, and larger is worse. When summing a two-dimensional array, swapping the two loops changes the stride from 1 to the length of an entire row.</p>
+<figure>
+<svg viewBox="0 0 660 204" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="165" y="20" font-size="12.5" fill="#e7ebf1" text-anchor="middle" font-weight="700">Row by row: 1 miss in 4</text>
+<rect x="20" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="37" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1</text>
+<rect x="56" y="34" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="73" y="53" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="92" y="34" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="109" y="53" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="128" y="34" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="145" y="53" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">4</text>
+<rect x="170" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="187" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<rect x="206" y="34" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="223" y="53" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">6</text>
+<rect x="242" y="34" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="259" y="53" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">7</text>
+<rect x="278" y="34" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="295" y="53" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">8</text>
+<rect x="20" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="37" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">9</text>
+<rect x="56" y="66" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="73" y="85" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">10</text>
+<rect x="92" y="66" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="109" y="85" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">11</text>
+<rect x="128" y="66" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="145" y="85" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">12</text>
+<rect x="170" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="187" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">13</text>
+<rect x="206" y="66" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="223" y="85" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">14</text>
+<rect x="242" y="66" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="259" y="85" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">15</text>
+<rect x="278" y="66" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="295" y="85" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">16</text>
+<rect x="20" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="37" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">17</text>
+<rect x="56" y="98" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="73" y="117" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">18</text>
+<rect x="92" y="98" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="109" y="117" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">19</text>
+<rect x="128" y="98" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="145" y="117" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">20</text>
+<rect x="170" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="187" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">21</text>
+<rect x="206" y="98" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="223" y="117" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">22</text>
+<rect x="242" y="98" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="259" y="117" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">23</text>
+<rect x="278" y="98" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="295" y="117" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">24</text>
+<rect x="20" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="37" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">25</text>
+<rect x="56" y="130" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="73" y="149" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">26</text>
+<rect x="92" y="130" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="109" y="149" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">27</text>
+<rect x="128" y="130" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="145" y="149" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">28</text>
+<rect x="170" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="187" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">29</text>
+<rect x="206" y="130" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="223" y="149" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">30</text>
+<rect x="242" y="130" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="259" y="149" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">31</text>
+<rect x="278" y="130" width="34" height="28" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="295" y="149" font-size="11.5" fill="#8fbaff" text-anchor="middle" font-family="SF Mono,Menlo,monospace">32</text>
+<text x="495" y="20" font-size="12.5" fill="#e7ebf1" text-anchor="middle" font-weight="700">Column by column: every access misses</text>
+<rect x="350" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="367" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">1</text>
+<rect x="386" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="403" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">5</text>
+<rect x="422" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="439" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">9</text>
+<rect x="458" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="475" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">13</text>
+<rect x="500" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="517" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">17</text>
+<rect x="536" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="553" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">21</text>
+<rect x="572" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="589" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">25</text>
+<rect x="608" y="34" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="625" y="53" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">29</text>
+<rect x="350" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="367" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">2</text>
+<rect x="386" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="403" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">6</text>
+<rect x="422" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="439" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">10</text>
+<rect x="458" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="475" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">14</text>
+<rect x="500" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="517" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">18</text>
+<rect x="536" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="553" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">22</text>
+<rect x="572" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="589" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">26</text>
+<rect x="608" y="66" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="625" y="85" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">30</text>
+<rect x="350" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="367" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">3</text>
+<rect x="386" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="403" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">7</text>
+<rect x="422" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="439" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">11</text>
+<rect x="458" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="475" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">15</text>
+<rect x="500" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="517" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">19</text>
+<rect x="536" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="553" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">23</text>
+<rect x="572" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="589" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">27</text>
+<rect x="608" y="98" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="625" y="117" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">31</text>
+<rect x="350" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="367" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">4</text>
+<rect x="386" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="403" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">8</text>
+<rect x="422" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="439" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">12</text>
+<rect x="458" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="475" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">16</text>
+<rect x="500" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="517" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">20</text>
+<rect x="536" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="553" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">24</text>
+<rect x="572" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="589" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">28</text>
+<rect x="608" y="130" width="34" height="28" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="625" y="149" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">32</text>
+<rect x="130" y="178" width="18" height="14" rx="3" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="156" y="190" font-size="11" fill="#b9c0ca" text-anchor="start">miss: fetch from the next level</text>
+<rect x="380" y="178" width="18" height="14" rx="3" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="406" y="190" font-size="11" fill="#b9c0ca" text-anchor="start">hit</text>
+</svg>
+<figcaption>Fig 2 · The same array; numbers show access order, and each run of 4 cells shares a cache block. Assumes the cache cannot hold all the blocks one column touches.</figcaption>
+</figure>
+<h3>3. How a cache finds data in a few cycles</h3>
+<p>A <strong>cache</strong> is a small, fast level holding copies of some data from the level below. If the data you want is there, that is a <strong>hit</strong>. If not, it is a <strong>miss</strong>, and a whole chunk is brought up. The unit moved is a <strong>block</strong>, 64 bytes on a Core i7, exactly 8 doubles.</p>
+<p>Searching the entire cache would be too slow, so the hardware has a rule: <strong>each address may live in only one particular set</strong>. If a set has E lines, the cache is called E-way set associative. The address is cut into three fields: the middle bits choose the set, the high bits form a tag that confirms identity, and the low bits locate the byte within the block.</p>
+<figure>
+<svg viewBox="0 0 660 256" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif"><defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b9df9"/></marker></defs>
+<text x="20" y="22" font-size="12" fill="#e7ebf1" text-anchor="start" font-weight="700">One memory address, cut into three fields</text>
+<rect x="20" y="32" width="300" height="34" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="170" y="54" font-size="12.5" fill="#e7ebf1" text-anchor="middle">tag</text>
+<rect x="324" y="32" width="170" height="34" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="409" y="54" font-size="12.5" fill="#e7ebf1" text-anchor="middle">set index (6 bits)</text>
+<rect x="498" y="32" width="142" height="34" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="569" y="54" font-size="12" fill="#e7ebf1" text-anchor="middle">block offset (6 bits)</text>
+<line x1="409" y1="68" x2="409" y2="96" stroke="#5b9df9" stroke-width="1.5" marker-end="url(#m3)"/>
+<text x="420" y="86" font-size="11.5" fill="#8fbaff" text-anchor="start">1. pick the set</text>
+<text x="82" y="120" font-size="11.5" fill="#7c8593" text-anchor="end">set 0</text>
+<rect x="94" y="102" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="162" y="102" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="230" y="102" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="298" y="102" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="366" y="102" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="434" y="102" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="502" y="102" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="570" y="102" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="82" y="152" font-size="11.5" fill="#e7ebf1" text-anchor="end">set i</text>
+<rect x="94" y="134" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="162" y="134" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="230" y="134" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="298" y="134" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="366" y="134" width="64" height="26" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<rect x="434" y="134" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="502" y="134" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="570" y="134" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="398" y="151" font-size="11.5" fill="#e7ebf1" text-anchor="middle" font-family="SF Mono,Menlo,monospace">tag ✓</text>
+<text x="82" y="184" font-size="11.5" fill="#7c8593" text-anchor="end">set 63</text>
+<rect x="94" y="166" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="162" y="166" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="230" y="166" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="298" y="166" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="366" y="166" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="434" y="166" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="502" y="166" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<rect x="570" y="166" width="64" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="20" y="222" font-size="11.5" fill="#8fbaff" text-anchor="start">2. compare tags across the 8 lines of that set</text>
+<text x="400" y="222" font-size="11.5" fill="#8fbaff" text-anchor="start">3. on a match, use the offset</text>
+<text x="20" y="244" font-size="11.5" fill="#c3a8ff" text-anchor="start">64 sets × 8 lines × 64 bytes = 32 KB</text>
+</svg>
+<figcaption>Fig 3 · How a Core i7 L1 data cache finds data: the address dictates the set, so there is no cache-wide search.</figcaption>
+</figure>
+<p>Why choose the set with the middle bits rather than the high ones? With the high bits, a long contiguous stretch of memory would crowd into one set, and scanning an array would use only a corner of the cache. With the middle bits, neighbouring blocks spread across sets automatically.</p>
+<p>Lines per set is a trade-off too. One line per set (direct-mapped) is quickest to check but prone to clashes. More lines mean fewer clashes, but more tags to compare at once, which costs circuitry and time. L1 needs speed and uses 8 ways; L3, where a miss is very costly, uses 16.</p>
+<h3>4. Three kinds of miss, three remedies</h3>
+<ul>
+<li><strong>Cold miss</strong>: the first use, so naturally the data is absent. Unavoidable, but at stride 1 each one buys you a full block.</li>
+<li><strong>Capacity miss</strong>: the data you keep coming back to, the <strong>working set</strong>, is larger than the cache. The remedy is to work on less at a time.</li>
+<li><strong>Conflict miss</strong>: the cache has room, yet several blocks are assigned to the same set and evict each other.</li>
+</ul>
+<p>The last is the strangest. The book's example is a dot product of two arrays where <code>x[i]</code> and <code>y[i]</code> happen to map to the same set. Reading x evicts y, reading y evicts x, and <strong>code with good locality gets a hit rate of zero</strong>. This is <strong>thrashing</strong>. The cure is surprisingly simple: add a few unused elements to the end of <code>x</code> so that <code>y</code> shifts by one set, and the hit rate returns to 75%.</p>
+<p>In real code, watch for powers of two. With the parameters in Fig 3, addresses 4,096 bytes apart land in the same set, which has only 8 lines. Scan down the columns of a matrix whose rows are exactly 4,096 bytes wide, and past 8 rows the blocks start evicting each other.</p>
+<p>Writes add a question: once the cached copy changes, when is the level below updated? <strong>Write-through</strong> updates it at once, which is simple but uses bandwidth. <strong>Write-back</strong> waits until the block is evicted, which cuts traffic but needs a dirty bit to record that the block changed. The book suggests programming with a write-back cache in mind, one that also loads the block on a write miss (write-allocate).</p>
+<h3>5. Reorder the loops, change the speed more than 30-fold</h3>
+<p>When multiplying two n×n matrices, the three loops <code>i, j, k</code> can be nested in any order with the same result and the same operation count. All that differs is the direction the innermost loop travels. The book's estimate assumes 4 doubles per block: moving along a row misses once in 4 accesses, and moving down a column misses every time.</p>
+<figure>
+<svg viewBox="0 0 660 190" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<text x="190" y="20" font-size="11" fill="#7c8593" text-anchor="end">Loop order and inner-loop pattern</text>
+<text x="206" y="20" font-size="11" fill="#7c8593" text-anchor="start">Cycles per inner-loop iteration</text>
+<text x="640" y="20" font-size="11" fill="#7c8593" text-anchor="end">Predicted misses</text>
+<text x="190" y="49" font-size="12.5" fill="#e7ebf1" text-anchor="end" font-family="SF Mono,Menlo,monospace">kij / ikj</text>
+<text x="190" y="66" font-size="10.5" fill="#7c8593" text-anchor="end">both matrices by row</text>
+<rect x="206" y="39" width="9.2" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="225.2" y="57" font-size="12" fill="#e7ebf1" text-anchor="start">~2</text>
+<text x="630" y="57" font-size="12.5" fill="#c3a8ff" text-anchor="end" font-family="SF Mono,Menlo,monospace">0.5</text>
+<text x="190" y="99" font-size="12.5" fill="#e7ebf1" text-anchor="end" font-family="SF Mono,Menlo,monospace">ijk / jik</text>
+<text x="190" y="116" font-size="10.5" fill="#7c8593" text-anchor="end">one by row, one by column</text>
+<rect x="206" y="89" width="110.4" height="26" rx="4" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="326.4" y="107" font-size="12" fill="#e7ebf1" text-anchor="start">~24</text>
+<text x="630" y="107" font-size="12.5" fill="#c3a8ff" text-anchor="end" font-family="SF Mono,Menlo,monospace">1.25</text>
+<text x="190" y="149" font-size="12.5" fill="#e7ebf1" text-anchor="end" font-family="SF Mono,Menlo,monospace">jki / kji</text>
+<text x="190" y="166" font-size="10.5" fill="#7c8593" text-anchor="end">both matrices by column</text>
+<rect x="206" y="139" width="299.0" height="26" rx="4" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="515.0" y="157" font-size="12" fill="#e7ebf1" text-anchor="start">~65</text>
+<text x="630" y="157" font-size="12.5" fill="#c3a8ff" text-anchor="end" font-family="SF Mono,Menlo,monospace">2.0</text>
+</svg>
+<figcaption>Fig 4 · 700×700 matrix multiply on a Core i7 Haswell. Values are approximate, read off the curve in the CMU lecture slides.</figcaption>
+</figure>
+<p>Two things here are counterintuitive. First, <code>kij</code> does one more memory write per iteration than <code>ijk</code> and is still about ten times faster: <strong>the number of misses predicts performance better than the number of memory accesses</strong>. Second, the <code>kij</code> curve stays almost flat from n=50 to n=700, long after the data has outgrown the caches. The credit goes to <strong>hardware prefetching</strong>: the CPU recognises a stride-1 walk and fetches the coming blocks in advance.</p>
+<p>Another technique is <strong>blocking</strong>: cut a large matrix into tiles that fit in cache, and finish with one tile before moving to the next. Reordering loops improves spatial locality; blocking improves temporal locality.</p>
+<h3>6. The memory mountain: your machine in one picture</h3>
+<p>Write a small program that reads an array repeatedly, vary two knobs, total size and stride, and plot the read rate in three dimensions. The result is the <strong>memory mountain</strong>. Small data with a small stride is the summit, above 14 GB/s on a Core i7 Haswell. Data too big for L3 with a large stride is the foot, below 2 GB/s.</p>
+<p>The mountain has <strong>four ridges</strong>, for L1, L2, L3 and main memory. It also has <strong>slopes</strong>: throughput slides as the stride grows and bottoms out once each block yields a single element. The programmer's job is simply to <strong>stay near the summit</strong>, by shrinking the working set or shrinking the stride.</p>
+<h2>Key trade-offs and choices</h2>
+<p class="tcap">Table 1 · Cache design: turn each knob up, and what do you gain and lose?</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Knob</th><th>Gain</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Bigger cache</th><td>Fewer capacity misses</td><td>Slower hits, which is why L1 is only 32 KB with L2 and L3 behind it</td></tr>
+<tr><th>Bigger blocks</th><td>Better use of spatial locality</td><td>Fewer lines, which hurts temporal locality; each transfer takes longer</td></tr>
+<tr><th>More ways</th><td>Fewer conflict misses</td><td>More complex comparison; slower hits and a higher miss penalty</td></tr>
+<tr><th>Write-back over write-through</th><td>Far less write traffic</td><td>Dirty bits and more complex logic; pays off more at lower levels</td></tr>
+</tbody></table></div>
+<p class="tcap">Table 2 · Writing code: which symptom calls for which technique</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Technique</th><th>When to use it</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Reorder the loops</th><td>The innermost loop walks down columns</td><td>Almost none; confirm the orders give equivalent results</td></tr>
+<tr><th>Blocking</th><td>Data is reused, but there is more of it than fits in cache</td><td>Harder to read; tile size depends on the machine</td></tr>
+<tr><th>Split hot and cold fields</th><td>Each pass uses only one or two fields of an object</td><td>Whole records must be reassembled; code is more scattered</td></tr>
+<tr><th>Array instead of linked list</th><td>You mostly traverse</td><td>Inserting or deleting in the middle moves elements</td></tr>
+<tr><th>Padding and offsetting</th><td>Sudden slowdown at power-of-two sizes</td><td>A little wasted memory; without a comment, someone will delete it</td></tr>
+</tbody></table></div>
+<p><strong>How do you estimate the payoff?</strong> Average access time ≈ hit time + miss rate × miss penalty. An example from the <a style="color:#8fbaff" href="https://www.cs.cmu.edu/~213/lectures/10-cache-memories.pdf" target="_blank" rel="noopener">CMU lecture slides</a>: with a 1-cycle hit and a 100-cycle penalty, a 97% hit rate averages 4 cycles and a 99% hit rate averages 2. <strong>Two percentage points, twice the speed.</strong> So watch the miss rate, and don't be reassured by "97% hits".</p>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/caching-day2.en.html" target="_blank" rel="noopener">System Design · Day 2 Caching</a> — the same reasoning at distributed scale: caches from browser and CDN through Redis to the database, plus invalidation and penetration</aside>
+<h2>Why it matters in real systems</h2>
+<p>"Move in blocks, store neighbours together, finish with one piece before the next" shows up everywhere. A database B+ tree makes each node a full page, because each trip to disk is expensive. Columnar storage keeps a column together, so a query on two columns need not move whole rows. If an interviewer asks why scanning an array beats scanning a linked list when both are linear, the answer is spatial locality plus prefetching: list nodes are scattered, and you cannot know where the next one is until you have read the current one.</p>
+<div class="ev">
+<div class="evh">Field evidence · from public sources</div>
+<ul>
+<li><strong>Red Hat (Ulrich Drepper)</strong>: for a 1000×1000 matrix multiply on doubles, transposing one matrix so it could be read by row cut cycles to 23.4% of the original. Blocking by cache line size brought it to 17.3%, and adding vector instructions to 9.47%. <span class="src"><a href="https://www.akkadia.org/drepper/cpumemory.pdf" target="_blank" rel="noopener">What Every Programmer Should Know About Memory</a>, 2007, Table 6.2</span></li>
+<li><strong>Google (Jeff Dean and Sanjay Ghemawat)</strong>: their latency table lists 0.5 ns for an L1 reference and 50 ns for main memory, a hundredfold gap. They advise keeping fields that are accessed together close to each other, moving cold data away, and using integer indices instead of pointers. In one example, touching fewer cache lines made an ML training run 3.3% faster. <span class="src"><a href="https://abseil.io/fast/hints.html" target="_blank" rel="noopener">Performance Hints</a>, 2023, updated since</span></li>
+<li><strong>Facebook</strong>: when open-sourcing the F14 hash table, its engineers noted that wasting less memory also helps performance, because more of a program's data fits in cache. One variant uses chunks of 12 slots so that a chunk exactly fills a cache line. <span class="src"><a href="https://engineering.fb.com/2019/04/25/developer-tools/f14/" target="_blank" rel="noopener">Open-sourcing F14</a>, 2019</span></li>
+<li><strong>The Go team (a dose of cold water)</strong>: after Go 1.24 moved to Swiss Tables, map microbenchmarks ran up to 60% faster, while full applications saw a geometric mean CPU time improvement of around 1.5%. Judge a local win by its effect on the whole. <span class="src">Michael Pratt, <a href="https://go.dev/blog/swisstable" target="_blank" rel="noopener">Faster Go maps with Swiss Tables</a>, 2025</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/system-design/storage-engine-day47.en.html" target="_blank" rel="noopener">System Design · Day 47 Storage Engines</a> — "seeking is expensive, sequential is cheap" applied to disk: the path one read or write takes through a B+ tree and an LSM-tree</aside>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"Same complexity, similar performance"</strong>: all the loop orders in Fig 4 are <code>O(n³)</code>, and they differ more than 30-fold. Much of the constant that big-O hides is the cache.</li>
+<li><strong>"It was fine on small data"</strong>: at n=50 the fastest and slowest orders differ only two- or threefold. The gap opens abruptly once the data outgrows the caches. Test at realistic sizes.</li>
+<li><strong>"Nothing gets evicted until the cache is full"</strong>: a conflict miss depends only on whether that one set is full.</li>
+<li><strong>"Column scans are always slow"</strong>: that follows from C's row-major layout. Fortran and MATLAB store by column, so the advice flips. The rule to remember is to walk in storage order.</li>
+<li><strong>"Arrays always beat linked lists"</strong>: usually true when you mostly traverse. Less certain with large elements and frequent inserts or deletes at a known position.</li>
+<li><strong>Limits of the chapter</strong>: the numbers come from a Haswell chip more than ten years old. Cache levels and sizes have changed since, though 64-byte blocks remain standard on x86. The chapter is also mostly single-threaded; when several cores write to the same cache line they slow each other down, known as <strong>false sharing</strong>, and that needs separate study.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>1. The speed gap between CPU and memory widened for decades, so the bottleneck is often fetching data, not computing.</p>
+<p>2. The hierarchy works because of locality: temporal means "used again soon", spatial means "neighbours used next".</p>
+<p>3. Learn the magnitudes: L1 about 4 cycles, L2 about 10, L3 about 50, main memory about 200.</p>
+<p>4. Data moves in 64-byte blocks. The middle address bits choose the set, the high bits check the tag, the low bits locate the byte.</p>
+<p>5. Misses are cold, capacity or conflict. The respective remedies: stride 1, a smaller working set or blocking, and padding.</p>
+<p>6. Loop order alone changes matrix multiply speed more than 30-fold. Focus on the innermost loop and make it stride 1.</p>
+<p>7. Watch the miss rate, not the hit rate: 97% and 99% hits can differ twofold in average access time.</p>
+<p>8. Bigger caches, bigger blocks and more ways all cost something, which is why there are several levels.</p>
+<p>9. Measure at real data sizes and profile before changing code. A big microbenchmark win may be only a percent or two across the application.</p>
+</div>
+</div>
+<footer>Book Deep Read · This page ≈ the core of the chapter; go to the original for the full examples and extensions.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>
