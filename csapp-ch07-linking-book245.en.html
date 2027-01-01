@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP Ch 7 · Linking: Symbol Resolution, Relocation and Shared Libraries — Book Deep Read 245</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · CSAPP · Chapter 7</p>
+<h1>Linking: Joining Scattered Code into One Program, Then Filling In the Addresses</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 7 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch07-linking-book245.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>An app on your phone is written as hundreds or thousands of separate files and then joined into one. This chapter is about <strong>that final assembly step</strong>: who does it, how it works, and why many apps can share the same ready-made parts.</p>
+<h2>First, something odd</h2>
+<p>Two people each write half a program. Each half checks out fine. Put together, a value changes by itself, though no line of code ever touches it. The cause: both of them happened to <strong>give different things the same name</strong>, and assembly treated the two as one.</p>
+<h2>Why it was hard</h2>
+<p>If a program were one giant file, changing one letter would mean redoing everything. Splitting it up helps: redo only the piece you changed. But now my piece needs something from yours, and <strong>while I am writing, I have no idea where yours will end up</strong>.</p>
+<h2>How it works</h2>
+<p>Picture ten authors writing one cookbook. Someone writes "for the method, see Braised Pork, page ___". The page number has to stay blank, because the book has not been bound yet.</p>
+<p><strong>First, match the names.</strong> The editor collects every manuscript and matches each "see such-and-such" with the author who wrote that section. If nobody wrote it, or two people wrote sections with the same title, the manuscripts go back.</p>
+<p><strong>Second, fill in the page numbers.</strong> Once the sections are in order, every page number is known. The editor goes back and fills in the blanks one by one.</p>
+<p>One more question: every book relies on the same dictionary. You can <strong>photocopy the pages you need into each book</strong>, which makes it thicker but readable anywhere. Or the book can say "see the dictionary in the reading room", so <strong>the whole building shares one</strong>. The first time, you ask the librarian which shelf it is on and jot that on your bookmark. After that you walk straight there.</p>
+<h2>What it buys you, and how to choose</h2>
+<p>Sharing one dictionary saves paper, and a misprint is fixed for everyone by replacing a single copy. The catch: if the reading room switches to an incompatible edition, or has no dictionary at all, your book stops making sense. So photocopy if the book must travel; share if you want one place to update.</p>
+<h2>One line to remember</h2>
+<p>Assembling a program comes down to two jobs: <strong>match up the names, then fill in the blank addresses</strong>.</p>
+<p class="switch-hint">Want to see how a blank is filled, why "undefined reference" can vanish when you reorder the arguments, and how one copy of a library serves everyone? <a data-mode="deep">→ Switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>In one sentence</h2>
+<p class="lead">You may think a program is ready to run once it compiles. What the compiler actually hands over is <strong>a pile of half-finished parts with blanks in them</strong>: where it calls someone else's function, the address field holds 0. The linker works out what each name refers to and fills the blanks. That can happen at build time, at startup, or even midway through a run. The later it happens, the more flexible you are, and the later things can go wrong.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Compile</strong>: translate human-written source code into machine instructions; C does this one file at a time.</li>
+<li><strong>Address</strong>: the house number of code or data in memory, written here in hexadecimal starting with <code>0x</code>.</li>
+<li><strong>Global variable</strong>: a variable defined outside any function and usable by the whole program.</li>
+<li><strong>static</strong>: a C keyword; on a function or global variable, it makes the name visible only inside its own file.</li>
+<li><strong>Header</strong>: a <code>.h</code> file that only announces "this function exists"; the real code is elsewhere.</li>
+<li><strong>Library</strong>: packaged code for reuse, such as libc, the C standard library that provides <code>printf</code>.</li>
+<li><strong>Process</strong>: a running program, with its own private set of memory addresses.</li>
+<li><strong>Code segment / data segment</strong>: the two main blocks of a program once loaded; the first is read-only, the second can be changed.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>Chapter 7 opens Part II, "Running Programs on a System". It picks up from the machine code of Chapter 3: one file's instructions exist, so how do they become a program that runs? That many processes can share one library rests on virtual memory, in Chapter 9.</p>
+<h2>The problem it solves</h2>
+<p><strong>Separate compilation</strong> is what makes large projects workable: change one file, recompile that file, relink. The price is that the compiler only ever sees one file. When it meets <code>sum(array, 2)</code>, it does not know where <code>sum</code> is, or even whether it exists.</p>
+<p>Somebody has to reconcile the accounts at the end. If they do not balance, the mild outcome is an <code>undefined reference</code> error. The bad outcome is that <strong>linking quietly succeeds and the program corrupts someone else's variable at run time</strong>.</p>
+<p>The other issue is reuse. By the book's estimate, the C standard library <code>libc.a</code> was about 5 MB at the time. If every program carried all of it, disks would fill with duplicates, and a machine running a hundred processes would hold a hundred copies of <code>printf</code> in memory.</p>
+<h2>The core ideas, explained</h2>
+<h3>1. Object files: what a half-finished part looks like</h3>
+<p>There are three kinds of <strong>object file</strong>: <strong>relocatable</strong> (<code>.o</code>, waiting to be joined), <strong>executable</strong> (ready to load and run) and <strong>shared</strong> (<code>.so</code>, loadable at startup or during a run). On Linux all three use the <strong>ELF</strong> format, divided into <strong>sections</strong> by purpose:</p>
+<ul>
+<li><code>.text</code> holds machine code; <code>.rodata</code> holds read-only data such as printf format strings.</li>
+<li><code>.data</code> holds global variables with initial values. <code>.bss</code> covers those with none, or with zero: it <strong>records only a size and takes no file space</strong>, and the memory is zeroed at load time.</li>
+<li><code>.symtab</code> is the <strong>symbol table</strong>: which names this file provides, and which it needs.</li>
+<li><code>.rel.text</code> and <code>.rel.data</code> list the blanks still to be filled.</li>
+</ul>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 284" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m1" markerHeight="7" markerWidth="7" orient="auto" refX="8" refY="5" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z" fill="#8fbaff"></path></marker></defs>
+<rect fill="rgba(255,255,255,0.03)" height="124" rx="6" stroke="#4b5563" stroke-width="1.2" width="180" x="10" y="26"></rect>
+<text fill="#e7ebf1" font-size="12.5" text-anchor="middle" x="100" y="18" font-weight="700" font-family="SF Mono,Menlo,monospace">main.o</text>
+<rect fill="rgba(91,157,249,0.13)" height="28" rx="6" stroke="#5b9df9" stroke-width="1.2" width="156" x="22" y="36"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="100" y="54">.text: code of main</text>
+<rect fill="rgba(155,108,245,0.25)" height="28" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="156" x="22" y="70"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="100" y="88">.data: array</text>
+<rect fill="rgba(255,255,255,0.03)" height="36" rx="6" stroke="#4b5563" stroke-width="1.2" width="156" x="22" y="104" stroke-dasharray="4 3"></rect>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="100" y="119">defines main, array</text>
+<text fill="#c3a8ff" font-size="11.5" text-anchor="middle" x="100" y="133">needs sum</text>
+<rect fill="rgba(255,255,255,0.03)" height="84" rx="6" stroke="#4b5563" stroke-width="1.2" width="180" x="10" y="188"></rect>
+<text fill="#e7ebf1" font-size="12.5" text-anchor="middle" x="100" y="180" font-weight="700" font-family="SF Mono,Menlo,monospace">sum.o</text>
+<rect fill="rgba(91,157,249,0.13)" height="28" rx="6" stroke="#5b9df9" stroke-width="1.2" width="156" x="22" y="198"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="100" y="216">.text: code of sum</text>
+<rect fill="rgba(255,255,255,0.03)" height="30" rx="6" stroke="#4b5563" stroke-width="1.2" width="156" x="22" y="232" stroke-dasharray="4 3"></rect>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="100" y="251">defines sum</text>
+<rect fill="rgba(255,255,255,0.03)" height="112" rx="6" stroke="#4b5563" stroke-width="1.2" width="156" x="248" y="88"></rect>
+<text fill="#e7ebf1" font-size="13" text-anchor="middle" x="326" y="110" font-weight="700">Linker (ld)</text>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="326" y="136">1. Symbol resolution</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="326" y="152">who supplies each name</text>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="326" y="174">2. Relocation</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="326" y="190">set addresses, fill blanks</text>
+<path d="M190 88 L242 128" fill="none" marker-end="url(#m1)" stroke="#8fbaff" stroke-width="1.5"></path>
+<path d="M190 230 L242 168" fill="none" marker-end="url(#m1)" stroke="#8fbaff" stroke-width="1.5"></path>
+<path d="M404 144 L456 144" fill="none" marker-end="url(#m1)" stroke="#8fbaff" stroke-width="1.5"></path>
+<rect fill="rgba(255,255,255,0.03)" height="246" rx="6" stroke="#4b5563" stroke-width="1.2" width="188" x="462" y="26"></rect>
+<text fill="#e7ebf1" font-size="12.5" text-anchor="middle" x="556" y="18" font-weight="700">Executable prog</text>
+<rect fill="rgba(91,157,249,0.13)" height="28" rx="6" stroke="#5b9df9" stroke-width="1.2" width="164" x="474" y="36"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="556" y="54">.text: startup code</text>
+<rect fill="rgba(91,157,249,0.13)" height="28" rx="6" stroke="#5b9df9" stroke-width="1.2" width="164" x="474" y="70"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="556" y="88">.text: main</text>
+<rect fill="rgba(91,157,249,0.13)" height="28" rx="6" stroke="#5b9df9" stroke-width="1.2" width="164" x="474" y="104"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="556" y="122">.text: sum</text>
+<rect fill="rgba(155,108,245,0.25)" height="28" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="164" x="474" y="154"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="556" y="172">.data: array</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="556" y="146">↑ code segment: read-only</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="556" y="200">↑ data segment: writable</text>
+<rect fill="rgba(255,255,255,0.03)" height="44" rx="6" stroke="#4b5563" stroke-width="1.2" width="164" x="474" y="214" stroke-dasharray="4 3"></rect>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="556" y="233">symbol table, debug info</text>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="556" y="249">not loaded at run time</text>
+</svg>
+<figcaption>Fig 1 · The linker groups matching sections, then assigns addresses. Sections such as .rodata and .bss are left out for clarity.</figcaption>
+</figure>
+<h3>2. Symbol resolution: who does this name refer to?</h3>
+<p>A <strong>symbol</strong> is the name of a function or global variable. <strong>Symbol resolution</strong> ties every reference to exactly one definition. Local variables are not involved: they live on the stack and the linker never sees them.</p>
+<p>Duplicates are the hard part. The book's rules sort global symbols by strength. Functions and initialized globals are <strong>strong</strong>; uninitialized globals are <strong>weak</strong>.</p>
+<ol>
+<li>Two strong symbols with the same name: an error.</li>
+<li>One strong, several weak: take the strong one.</li>
+<li>All weak: pick any of them.</li>
+</ol>
+<p>The last two are dangerous because <strong>the linker matches names and never checks types</strong>. In the book's example, file A has <code>int y=15212; int x=15213;</code>, while file B has <code>double x;</code> and runs <code>x = -0.0</code>. The linker picks A's 4-byte <code>x</code>, but B writes 8 bytes into it, <strong>wiping out the neighbouring <code>y</code> as well</strong>. Older toolchains offered at most an alignment warning.</p>
+<p>To protect yourself: mark everything that need not be visible as <code>static</code>; initialize globals; declare shared variables <code>extern</code> in the header and define them in one <code>.c</code> file; and use <code>-fno-common</code> so duplicates fail outright.</p>
+<h3>3. Static libraries: copy only the pages you need</h3>
+<p>A <strong>static library</strong> is an <code>.a</code> file, which is simply a bundle of <code>.o</code> files. The linker copies in <strong>only the <code>.o</code> files that are referenced</strong> and leaves the rest.</p>
+<p>How it searches explains an error that has tormented many people. The linker <strong>scans the command line once, left to right, and never goes back</strong>, carrying a list of what is still missing. At an <code>.o</code>, it takes the file and updates the list. At an <code>.a</code>, it takes only the members that are on the list right now. If anything is left at the end, it reports an error.</p>
+<p>So <code>gcc -lsum main.o</code> fails. When the linker reaches the library the list is empty, so it takes nothing; by the time <code>main.o</code> asks for <code>sum</code>, the library has gone by. <code>gcc main.o -lsum</code> works. <strong>The rule: libraries go last, and whatever is depended on goes after whatever depends on it.</strong> If two libraries need each other, list one of them twice.</p>
+<h3>4. Relocation: filling in the blanks</h3>
+<p>The names now match, but the addresses are missing. <strong>Relocation</strong> has two steps: merge matching sections and give every function and variable its run-time address, then work down the list of blanks. Each item on the list is a <strong>relocation entry</strong>, saying where the blank is, whose address it needs and how to write it.</p>
+<p>Two styles are most common. An <strong>absolute address</strong> is the house number itself. A <strong>PC-relative address</strong> says how far to go from the next instruction. The PC, or program counter, points at the instruction to run next.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 262" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m2" markerHeight="7" markerWidth="7" orient="auto" refX="8" refY="5" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z" fill="#8fbaff"></path></marker></defs>
+<text fill="#7c8593" font-size="11" text-anchor="start" x="14" y="20">Before linking · main.o</text>
+<rect fill="rgba(91,157,249,0.13)" height="34" rx="6" stroke="#5b9df9" stroke-width="1.2" width="230" x="14" y="28"></rect>
+<text fill="#e7ebf1" font-size="13" text-anchor="middle" x="129" y="50" font-family="SF Mono,Menlo,monospace">e8 00 00 00 00</text>
+<rect fill="rgba(255,255,255,0.03)" height="34" rx="6" stroke="#4b5563" stroke-width="1.2" width="356" x="290" y="28" stroke-dasharray="4 3"></rect>
+<text fill="#b9c0ca" font-size="11.5" text-anchor="middle" x="468" y="50">Note: at byte 0xf, fill in the distance to sum</text>
+<path d="M290 45 L250 45" fill="none" marker-end="url(#m2)" stroke="#8fbaff" stroke-width="1.5"></path>
+<path d="M129 62 L129 92" fill="none" marker-end="url(#m2)" stroke="#8fbaff" stroke-width="1.5"></path>
+<text fill="#7c8593" font-size="11" text-anchor="start" x="142" y="82">linker assigns addresses, then fills the blank</text>
+<text fill="#7c8593" font-size="11" text-anchor="start" x="14" y="90">After</text>
+<rect fill="rgba(155,108,245,0.25)" height="34" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="230" x="14" y="98"></rect>
+<text fill="#e7ebf1" font-size="13" text-anchor="middle" x="129" y="120" font-family="SF Mono,Menlo,monospace">e8 05 00 00 00</text>
+<text fill="#c3a8ff" font-size="11.5" text-anchor="start" x="290" y="120">05 = go 5 bytes past the next instruction</text>
+<text fill="#c3a8ff" font-size="11.5" text-anchor="start" x="18" y="168" font-family="SF Mono,Menlo,monospace">0x4004de</text>
+<rect fill="rgba(155,108,245,0.25)" height="34" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="200" x="14" y="176"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="114.0" y="198">call sum (5 bytes)</text>
+<text fill="#c3a8ff" font-size="11.5" text-anchor="start" x="218" y="168" font-family="SF Mono,Menlo,monospace">0x4004e3</text>
+<rect fill="rgba(255,255,255,0.03)" height="34" rx="6" stroke="#4b5563" stroke-width="1.2" width="222" x="214" y="176"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="325.0" y="198">next instructions… (5 bytes)</text>
+<text fill="#c3a8ff" font-size="11.5" text-anchor="start" x="440" y="168" font-family="SF Mono,Menlo,monospace">0x4004e8</text>
+<rect fill="rgba(91,157,249,0.13)" height="34" rx="6" stroke="#5b9df9" stroke-width="1.2" width="210" x="436" y="176"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="541.0" y="198">first instruction of sum</text>
+<path d="M216 216 L216 234 L440 234 L440 216" fill="none" marker-end="url(#m2)" stroke="#8fbaff" stroke-width="1.5"></path>
+<text fill="#c3a8ff" font-size="12" text-anchor="middle" x="328" y="250" font-family="SF Mono,Menlo,monospace">0x4004e3 + 5 = 0x4004e8</text>
+</svg>
+<figcaption>Fig 2 · The book's example: main calls sum. e8 is the opcode for call; the next 4 bytes are the distance, least significant byte first.</figcaption>
+</figure>
+<p>Relative addresses have a property that matters later: <strong>as long as the gap between two pieces of code stays the same, you can move both anywhere without changing them</strong>.</p>
+<p>With the blanks filled, you have an executable. To run it, the loader maps the code and data segments into memory and jumps to the entry point <code>_start</code>, which goes through libc's startup code to reach your <code>main</code>.</p>
+<h3>5. Shared libraries: leave the last step until run time</h3>
+<p>Static libraries have two serious flaws. When a library bug is fixed, <strong>every program using it must be relinked</strong>; and the same code sits in memory many times over. A <strong>shared library</strong> works differently. The build records only "I need printf from libc.so". At startup the <strong>dynamic linker</strong> finds the library, loads it and completes the remaining relocations.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 206" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m3" markerHeight="7" markerWidth="7" orient="auto" refX="8" refY="5" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z" fill="#8fbaff"></path></marker></defs>
+<text fill="#e7ebf1" font-size="12.5" text-anchor="middle" x="160" y="18" font-weight="700">Static: everyone carries a copy</text>
+<text fill="#e7ebf1" font-size="12.5" text-anchor="middle" x="498" y="18" font-weight="700">Dynamic: one shared copy of the code</text>
+<line stroke="#333a44" stroke-dasharray="4 4" x1="330" x2="330" y1="8" y2="206"></line>
+<rect fill="rgba(255,255,255,0.03)" height="160" rx="6" stroke="#4b5563" stroke-width="1.2" width="92" x="12" y="34"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="58" y="52">Process A</text>
+<rect fill="rgba(91,157,249,0.13)" height="34" rx="6" stroke="#5b9df9" stroke-width="1.2" width="76" x="20" y="62"></rect>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="58" y="83">own code</text>
+<rect fill="rgba(155,108,245,0.25)" height="80" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="76" x="20" y="104"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="58" y="139">library</text>
+<text fill="#c3a8ff" font-size="11.5" text-anchor="middle" x="58" y="156">copy 1</text>
+<rect fill="rgba(255,255,255,0.03)" height="98" rx="6" stroke="#4b5563" stroke-width="1.2" width="92" x="350" y="34"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="396" y="52">Process A</text>
+<rect fill="rgba(91,157,249,0.13)" height="26" rx="6" stroke="#5b9df9" stroke-width="1.2" width="76" x="358" y="62"></rect>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="396" y="79">own code</text>
+<rect fill="rgba(91,157,249,0.13)" height="26" rx="6" stroke="#5b9df9" stroke-width="1.2" width="76" x="358" y="96"></rect>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="396" y="113">lib data</text>
+<path d="M396 132 L396 152" fill="none" marker-end="url(#m3)" stroke="#8fbaff" stroke-width="1.5"></path>
+<rect fill="rgba(255,255,255,0.03)" height="160" rx="6" stroke="#4b5563" stroke-width="1.2" width="92" x="114" y="34"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="160" y="52">Process B</text>
+<rect fill="rgba(91,157,249,0.13)" height="34" rx="6" stroke="#5b9df9" stroke-width="1.2" width="76" x="122" y="62"></rect>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="160" y="83">own code</text>
+<rect fill="rgba(155,108,245,0.25)" height="80" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="76" x="122" y="104"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="160" y="139">library</text>
+<text fill="#c3a8ff" font-size="11.5" text-anchor="middle" x="160" y="156">copy 2</text>
+<rect fill="rgba(255,255,255,0.03)" height="98" rx="6" stroke="#4b5563" stroke-width="1.2" width="92" x="452" y="34"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="498" y="52">Process B</text>
+<rect fill="rgba(91,157,249,0.13)" height="26" rx="6" stroke="#5b9df9" stroke-width="1.2" width="76" x="460" y="62"></rect>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="498" y="79">own code</text>
+<rect fill="rgba(91,157,249,0.13)" height="26" rx="6" stroke="#5b9df9" stroke-width="1.2" width="76" x="460" y="96"></rect>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="498" y="113">lib data</text>
+<path d="M498 132 L498 152" fill="none" marker-end="url(#m3)" stroke="#8fbaff" stroke-width="1.5"></path>
+<rect fill="rgba(255,255,255,0.03)" height="160" rx="6" stroke="#4b5563" stroke-width="1.2" width="92" x="216" y="34"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="262" y="52">Process C</text>
+<rect fill="rgba(91,157,249,0.13)" height="34" rx="6" stroke="#5b9df9" stroke-width="1.2" width="76" x="224" y="62"></rect>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="262" y="83">own code</text>
+<rect fill="rgba(155,108,245,0.25)" height="80" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="76" x="224" y="104"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="262" y="139">library</text>
+<text fill="#c3a8ff" font-size="11.5" text-anchor="middle" x="262" y="156">copy 3</text>
+<rect fill="rgba(255,255,255,0.03)" height="98" rx="6" stroke="#4b5563" stroke-width="1.2" width="92" x="554" y="34"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="600" y="52">Process C</text>
+<rect fill="rgba(91,157,249,0.13)" height="26" rx="6" stroke="#5b9df9" stroke-width="1.2" width="76" x="562" y="62"></rect>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="600" y="79">own code</text>
+<rect fill="rgba(91,157,249,0.13)" height="26" rx="6" stroke="#5b9df9" stroke-width="1.2" width="76" x="562" y="96"></rect>
+<text fill="#b9c0ca" font-size="11" text-anchor="middle" x="600" y="113">lib data</text>
+<path d="M600 132 L600 152" fill="none" marker-end="url(#m3)" stroke="#8fbaff" stroke-width="1.5"></path>
+<rect fill="rgba(155,108,245,0.25)" height="36" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="296" x="350" y="158"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="498" y="180">library code: one read-only copy in RAM</text>
+</svg>
+<figcaption>Fig 3 · Only the code is shared. Each process still has its own copy of the library's writable variables.</figcaption>
+</figure>
+<p>It can happen later still. A running program can load a library with <code>dlopen</code> and fetch a function by name with <code>dlsym</code>. Plugins and Java's native calls (JNI) work this way. The book also describes web servers that package the functions generating dynamic content as shared libraries and load them on demand. That avoids a new process per request and <strong>lets you change features without stopping the server</strong>.</p>
+<h3>6. PIC: one copy of the code that runs anywhere</h3>
+<p>Sharing raises a problem: the same library may land at one address in process A and another in process B. Code with fixed addresses baked in could not be shared. <strong>Position-independent code (PIC)</strong> must <strong>run wherever it is placed without changing a single byte</strong>. The compiler flag is <code>-fpic</code>.</p>
+<p>The trick rests on one fact: the distance between a library's code segment and data segment is fixed. So every address that may vary moves into a table in the data segment, the <strong>global offset table (GOT)</strong>, with one real address in each 8-byte slot. The code just says "read the address from the slot this far from me", and that distance never changes. <strong>The code stays read-only and shared; each process edits only its own table.</strong></p>
+<p>Function calls get one more trick. A program may reference hundreds of library functions and use a few dozen, so looking them all up at startup is wasteful. <strong>Lazy binding</strong> waits until the first call. It relies on small stubs of code called the <strong>procedure linkage table (PLT)</strong>.</p>
+<figure>
+<svg font-family="-apple-system,sans-serif" viewBox="0 0 660 220" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m4" markerHeight="7" markerWidth="7" orient="auto" refX="8" refY="5" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z" fill="#8fbaff"></path></marker></defs>
+<text fill="#e7ebf1" font-size="12.5" text-anchor="start" x="8" y="18" font-weight="700">First call</text>
+<rect fill="rgba(91,157,249,0.13)" height="48" rx="6" stroke="#5b9df9" stroke-width="1.2" width="112" x="8" y="30"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="64" y="50" font-weight="700">Your code</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="64" y="67">call addvec</text>
+<rect fill="rgba(91,157,249,0.13)" height="48" rx="6" stroke="#5b9df9" stroke-width="1.2" width="112" x="140" y="30"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="196" y="50" font-weight="700">PLT stub</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="196" y="67">reads the slot</text>
+<rect fill="rgba(155,108,245,0.25)" height="48" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="112" x="272" y="30"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="328" y="50" font-weight="700">GOT slot</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="328" y="67">not resolved yet</text>
+<rect fill="rgba(255,255,255,0.03)" height="48" rx="6" stroke="#4b5563" stroke-width="1.2" width="112" x="404" y="30"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="460" y="50" font-weight="700">Dynamic linker</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="460" y="67">looks up the name</text>
+<rect fill="rgba(91,157,249,0.13)" height="48" rx="6" stroke="#5b9df9" stroke-width="1.2" width="112" x="536" y="30"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="592" y="50" font-weight="700">addvec</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="592" y="67">in the library</text>
+<path d="M120 54 L137 54" fill="none" marker-end="url(#m4)" stroke="#8fbaff" stroke-width="1.5"></path>
+<path d="M252 54 L269 54" fill="none" marker-end="url(#m4)" stroke="#8fbaff" stroke-width="1.5"></path>
+<path d="M384 54 L401 54" fill="none" marker-end="url(#m4)" stroke="#8fbaff" stroke-width="1.5"></path>
+<path d="M516 54 L533 54" fill="none" marker-end="url(#m4)" stroke="#8fbaff" stroke-width="1.5"></path>
+<path d="M460 78 L460 100 L328 100 L328 82" fill="none" marker-end="url(#m4)" stroke="#8fbaff" stroke-width="1.5" stroke-dasharray="5 3"></path>
+<text fill="#c3a8ff" font-size="11" text-anchor="middle" x="394" y="116">writes the real address back</text>
+<text fill="#e7ebf1" font-size="12.5" text-anchor="start" x="8" y="150" font-weight="700">Every later call</text>
+<rect fill="rgba(91,157,249,0.13)" height="48" rx="6" stroke="#5b9df9" stroke-width="1.2" width="112" x="8" y="162"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="64" y="182" font-weight="700">Your code</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="64" y="199">call addvec</text>
+<rect fill="rgba(91,157,249,0.13)" height="48" rx="6" stroke="#5b9df9" stroke-width="1.2" width="112" x="140" y="162"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="196" y="182" font-weight="700">PLT stub</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="196" y="199">reads the slot</text>
+<rect fill="rgba(155,108,245,0.25)" height="48" rx="6" stroke="#9b6cf5" stroke-width="1.7" width="112" x="272" y="162"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="328" y="182" font-weight="700">GOT slot</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="328" y="199">real address</text>
+<rect fill="rgba(91,157,249,0.13)" height="48" rx="6" stroke="#5b9df9" stroke-width="1.2" width="112" x="536" y="162"></rect>
+<text fill="#e7ebf1" font-size="11.5" text-anchor="middle" x="592" y="182" font-weight="700">addvec</text>
+<text fill="#b9c0ca" font-size="10.5" text-anchor="middle" x="592" y="199">in the library</text>
+<path d="M120 186 L137 186" fill="none" marker-end="url(#m4)" stroke="#8fbaff" stroke-width="1.5"></path>
+<path d="M252 186 L269 186" fill="none" marker-end="url(#m4)" stroke="#8fbaff" stroke-width="1.5"></path>
+<path d="M384 186 L533 186" fill="none" marker-end="url(#m4)" stroke="#8fbaff" stroke-width="1.5"></path>
+<text fill="#7c8593" font-size="10.5" text-anchor="middle" x="460" y="178">one jump</text>
+</svg>
+<figcaption>Fig 4 · Lazy binding, slightly simplified. The first call takes the long way round and records the address; later calls cost one extra indirect jump.</figcaption>
+</figure>
+<h3>7. Interpositioning: intercept a function without touching the source</h3>
+<p>Since names are matched so late, you can swap something in along the way. This is <strong>library interpositioning</strong>. The book traces <code>malloc</code> and <code>free</code> at three moments: at compile time with macros, which needs the source; at link time with <code>--wrap</code>, which needs the <code>.o</code> files; and at run time with the environment variable <code>LD_PRELOAD</code>, which <strong>needs only the executable</strong>. Note that the run-time method does nothing for functions that were linked in statically.</p>
+<h2>Key trade-offs and how to choose</h2>
+<p class="tcap">Table 1 · When to match up the names</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Method</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Static linking</th><td>Single-file distribution, minimal container images, command-line tools that must run anywhere</td><td>Larger files; a library vulnerability means rebuilding and reshipping every program</td></tr>
+<tr><th>Dynamic, at startup</th><td>Libraries everyone on the system uses, such as libc and OpenSSL</td><td>The target machine must have a compatible version; symbols are looked up at startup</td></tr>
+<tr><th>dlopen, mid-run</th><td>Plugins, optional features, hot updates</td><td>Missing symbols surface only during the run; you write the error handling</td></tr>
+</tbody></table></div>
+<p><strong>How big is the gap?</strong> Tested for this page on Ubuntu 24.04 with gcc 13.3: the same one-line-printing C program, linked both ways, symbols stripped. Dynamic: <strong>14 KB</strong>. Static: <strong>707 KB</strong>, about 49 times larger. Then again, 707 KB is nothing on today's disks, so <strong>the real question is who is responsible for updating the library</strong>, not how much space you save.</p>
+<p class="tcap">Table 2 · Linking errors and their cures</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Symptom</th><th>Usually</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><th>undefined reference</th><td>A library is missing or listed too early</td><td>Move libraries to the end; if C++ calls C, check <code>extern "C"</code></td></tr>
+<tr><th>multiple definition</th><td>A variable or ordinary function is defined in a header</td><td>Keep only declarations in headers; define in one source file</td></tr>
+<tr><th>cannot open shared object file</th><td>The library was there at build time but not at run time</td><td>See what is missing with <code>ldd</code>; check installation and search paths</td></tr>
+<tr><th>A value changes by itself</th><td>Same symbol name, different types</td><td>Look for duplicates with <code>nm</code>; add <code>static</code></td></tr>
+</tbody></table></div>
+<h2>Why it matters, and where it shows up</h2>
+<p>"What is the difference between static and dynamic libraries?" is a common interview question. Answering "size" earns a pass. A full answer covers three things: <strong>when names are bound, whether code can be shared, and who must rebuild when the library changes</strong>.</p>
+<div class="ev">
+<div class="evh">Evidence from the field · what public sources say</div>
+<ul>
+<li><strong>The Go team (chose static)</strong>: the official FAQ says Go's gc toolchain creates statically linked binaries by default, so even a trivial program weighs a couple of megabytes, with the whole runtime inside. <span class="src"><a href="https://go.dev/doc/faq" rel="noopener" target="_blank">Go FAQ</a></span></li>
+<li><strong>Ulrich Drepper (long-time glibc maintainer, against static)</strong>: his first reason is that a fix is applied in only one place. Statically linked programs must all be relinked, and by then the administrator has usually forgotten which ones used the faulty library. <span class="src"><a href="https://www.akkadia.org/drepper/no_static_linking.html" rel="noopener" target="_blank">Static Linking Considered Harmful</a></span></li>
+<li><strong>Facebook (too many libraries is also a problem)</strong>: Android before 4.3 capped the number of native libraries. Facebook changed its build system to relink the <code>.o</code> files of many small libraries into larger ones, renamed the one clashing symbol, <code>JNI_OnLoad</code>, and applied this to most of its Android apps. <span class="src"><a href="https://engineering.fb.com/2018/01/23/android/android-native-library-merging/" rel="noopener" target="_blank">Android native library merging</a>, 2018</span></li>
+<li><strong>CPython (the price of being swappable)</strong>: optimized builds of 3.10 add <code>-fno-semantic-interposition</code>, giving up the ability of outside symbols to replace functions inside the library. Shared-library builds of the interpreter made with gcc run up to 30% faster. <span class="src"><a href="https://docs.python.org/3/whatsnew/3.10.html" rel="noopener" target="_blank">What's New In Python 3.10</a></span></li>
+</ul>
+</div>
+<p>Linking is also an attack surface. The xz backdoor of 2024 linked a malicious object file into liblzma during the build, and on some distributions sshd loads that library indirectly. While the dynamic linker was still resolving symbols at startup, the backdoor <a href="https://www.openwall.com/lists/oss-security/2024/03/29/4" rel="noopener" style="color:#8fbaff" target="_blank">redirected <code>RSA_public_decrypt</code> to its own code</a>. The GOT was still writable at that point, and it is the very slot shown in Fig 4.</p>
+<aside class="xref"><a href="https://hub.cissychen.com/cs-papers-deepread/reflections-on-trusting-trust-paper51.en.html" rel="noopener" target="_blank">Paper Deep Read · Reflections on Trusting Trust</a> — clean source, poisoned output: why auditing source code is not enough and the build toolchain must be trusted too</aside>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"I included the header, so I have the library"</strong>: the header only satisfies the compiler. The code still has to be found at link time, through <code>-l</code>.</li>
+<li><strong>"Static linking pulls in the whole library"</strong>: only the <code>.o</code> files you use. The unit is the file, not the function, which is why libc often keeps one function per file.</li>
+<li><strong>"Shared libraries share variables too"</strong>: each process has its own copy of writable data.</li>
+<li><strong>The weak-symbol rules are partly out of date</strong>: since GCC 10, <a href="https://gcc.gnu.org/gcc-10/porting_to.html" rel="noopener" style="color:#8fbaff" target="_blank"><code>-fno-common</code> is the default</a>. Rerunning the book's example with gcc 13 for this page gave a multiple definition error. Only after adding <code>-fcommon</code> back did it link, and it duly corrupted <code>x</code>.</li>
+<li><strong>Lazy binding is no longer the default everywhere</strong>: to stop tampering with the GOT, many distributions resolve everything at startup and then make the table read-only (full RELRO). The Ubuntu program above carries the <code>BIND_NOW</code> flag. The cost is a slightly slower start.</li>
+<li><strong>Some of Drepper's reasons have aged too</strong>: he said static programs could not have their addresses randomized, but static-PIE now exists. "Update in one place" is also weaker with containers, since each image carries its own libraries: <strong>even with dynamic linking, you rebuild them one by one</strong>.</li>
+<li><strong>Limits of the chapter</strong>: it covers x86-64 Linux and ELF only. macOS and Windows use other formats built on similar ideas. Techniques that became common later, such as link-time optimization (LTO), need separate study.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>1. A linker has two big jobs: symbol resolution (who a name refers to) and relocation (what address to write).</p>
+<p>2. Linking is what allows separate compilation: change one file, recompile one file, relink.</p>
+<p>3. Linkers match names, not types. Same name with different types silently corrupts memory; guard with <code>static</code>, <code>extern</code> and <code>-fno-common</code>.</p>
+<p>4. Static libraries are scanned once, left to right, so put them last. Only the <code>.o</code> files you use are copied.</p>
+<p>5. A <code>call</code> holds a distance, not an address: the target minus the position of the next instruction.</p>
+<p>6. A shared library has one copy of code per machine and one copy of data per process. Fixing it needs no relinking, but it must be present at run time.</p>
+<p>7. PIC gathers the addresses that vary into the GOT, so the code never changes; the PLT looks up a function only when it is used.</p>
+<p>8. To choose static or dynamic, first ask who will update the library when it has a vulnerability, and how much must be rebuilt.</p>
+<p>9. <code>LD_PRELOAD</code> intercepts library functions without changing the program. It is excellent for debugging, and attackers can use the same mechanism.</p>
+</div>
+</div>
+<footer>Book Deep Read · This page covers the core of the chapter; go to the book for the full examples and further material.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>
