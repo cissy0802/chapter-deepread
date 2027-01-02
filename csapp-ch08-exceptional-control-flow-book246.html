@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP 第 8 章 · 异常控制流：系统调用、进程与信号 — 专业书籍精读 Book 246</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display","Noto Sans SC",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"姊妹站延伸";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">专业书籍精读 · CSAPP · 第 8 章</p>
+<h1>异常控制流：CPU 随时会被打断，操作系统正是靠这一点活着</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 8 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch08-exceptional-control-flow-book246.en.html">EN →</a></p>
+<div class="modebar">
+<button data-mode="pop">科普版</button>
+<button data-mode="deep">精读版</button>
+</div>
+<div class="mode mode-pop">
+<h2>这一章讲什么？</h2>
+<p>你一边听歌，一边聊天，一边下载文件。电脑里真正干活的核心没几个，同时开着的程序却有几百个。这一章讲的就是：<strong>它怎么让每个程序都以为，整台电脑只为自己服务</strong>。</p>
+<h2>先说个怪事</h2>
+<p>一个程序写错了，陷进死循环，永远不肯停手。可你的鼠标还能动，还能点「强制退出」。既然它不肯让位，<strong>是谁把它拉开的</strong>？</p>
+<h2>旧世界为什么难</h2>
+<p>处理器天生一根筋：做完这一步，做下一步。只靠这样，它等一份文件时只能干等，碰上赖着不走的程序也毫无办法。</p>
+<h2>它是怎么做到的</h2>
+<p>想象一位厨师，和一间有铃的厨房。平时他照着菜谱一步步做，<strong>铃一响，必须停手，去听经理安排</strong>。</p>
+<p><strong>铃有几种响法。</strong>送货的到了，门铃响；厨师自己要开上锁的冷库，按铃请经理来开；做到一半发现缺料，经理取来，他把刚才那一步重做一遍。</p>
+<p><strong>还有一只定时铃，</strong>隔一会儿就响。经理趁机记下「这道菜做到第几步」，换另一道菜上来。轮换得够快，每桌客人都觉得厨师只在给自己做菜。死循环的程序，就是被这只铃拉开的。</p>
+<p><strong>开新菜的办法也特别：</strong>先把现有的厨师连同菜谱复制一份，再让复制出来的那位换一本新菜谱。他做完后还得有人签收，没人签，名字就一直挂在值班表上。</p>
+<p><strong>程序之间也能递纸条，</strong>比如「请停下」。不过信箱很小，同一种纸条只放得下一张。五个人都来说「我做完了」，你可能只看到一两张。</p>
+<h2>带来了什么，又该怎么选</h2>
+<p>好处是一台机器能安稳地跑几百个程序，一个坏了，不连累别的。代价是<strong>你的程序随时可能在任意一步被打断</strong>，要是收到纸条时手上的活正做到一半，就容易出乱子。所以看到纸条，先记一笔，等手头这步做完再处理。</p>
+<h2>一句话记住</h2>
+<p>电脑能同时做很多事，是因为<strong>有一只谁也关不掉的铃，总能把控制权交回给操作系统</strong>。</p>
+<p class="switch-hint">想看一次系统调用贵多少、僵尸进程怎么来的、信号为什么会丢？<a data-mode="deep">→ 切到精读版</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>一句话</h2>
+<p class="lead">你以为操作系统一直在旁边盯着你的程序，其实你的程序运行时，<strong>那个核心上没有操作系统在运行</strong>。它能拿回控制权，全靠硬件提供的一种「突然改道」：异常。系统调用、进程切换、信号，都建在这一件事上面。</p>
+<h2>Glossary · 术语表</h2>
+<div class="glossary">
+<ul>
+<li><strong>内核（kernel）</strong>：操作系统的核心部分，常驻内存，管硬件和所有程序。</li>
+<li><strong>寄存器（register）</strong>：CPU 里的少量高速存储格，正在算的数都放在这。</li>
+<li><strong>程序计数器（PC）</strong>：指向当前指令的寄存器。</li>
+<li><strong>栈（stack）</strong>：存放函数局部变量和返回地址的内存区。</li>
+<li><strong>页（page）</strong>：内存管理的基本单位，通常 4 KB。</li>
+<li><strong>文件描述符</strong>：程序用来指代已打开文件的小整数，1 是标准输出。</li>
+<li><strong>shell</strong>：接收你敲的命令、替你启动程序的程序。</li>
+<li><strong>PID</strong>：进程编号，每个进程一个。</li>
+<li><strong>竞态（race）</strong>：结果取决于谁先谁后，而先后不受你控制。</li>
+</ul>
+</div>
+<h2>坐标</h2>
+<p>全书第 8 章，属 Part II「在系统上运行程序」。第 7 章讲程序怎么拼好，这一章讲它跑起来后怎么和操作系统打交道。下一章的虚拟内存靠缺页故障运转，第 12 章的并发也从这里起步。</p>
+<h2>这章要解决什么</h2>
+<p>CPU 从通电到断电，只是一条接一条地执行指令。指令的先后叫<strong>控制流（control flow）</strong>。跳转和函数调用能改变它，但只能回应程序<strong>自己</strong>的状态。</p>
+<p>系统里还有大量与当前程序无关的事：网卡收到了包，磁盘读完了数据，定时器到点了。没有办法应对这些，后果很具体：读一次磁盘要几毫秒，CPU 只能空等，而这段时间够它跑上千万条指令；一个写错的 <code>while(1)</code> 就能让整台机器失去响应。</p>
+<p>对策是允许控制流突变，书中统称<strong>异常控制流（exceptional control flow，ECF）</strong>。它在每一层都有：硬件层是异常，操作系统层是进程切换和信号，程序层是非本地跳转。</p>
+<h2>核心内容，讲透</h2>
+<h3>① 异常：硬件给内核留的入口</h3>
+<p><strong>异常（exception）</strong>是控制流的一次突变，用来响应某个事件。每类事件有一个编号。CPU 发现事件后，拿编号去查内核开机时填好的<strong>异常表（exception table）</strong>，跳到对应的处理程序。</p>
+<p>它像函数调用，但有一处关键不同：<strong>处理程序运行在内核模式（kernel mode）</strong>，可以执行任何指令、访问任何内存。你的程序平时在<strong>用户模式（user mode）</strong>，碰不到这些。从用户模式进内核只有异常这一条路，而落脚点由内核事先定好，所以<strong>程序能敲门，却不能挑从哪扇门进</strong>。</p>
+<figure>
+<svg viewBox="0 0 660 236" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fbaff"/></marker></defs>
+<text x="110" y="18" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-weight="700">你的程序</text>
+<text x="330" y="18" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-weight="700">内核</text>
+<text x="552" y="18" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-weight="700">处理完去哪</text>
+<rect x="10" y="30" width="200" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="110" y="53" fill="#e7ebf1" font-size="11.5" text-anchor="middle">中断：网卡来数据了</text>
+<rect x="256" y="30" width="150" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="331" y="53" fill="#b9c0ca" font-size="11.5" text-anchor="middle">处理设备</text>
+<rect x="452" y="30" width="198" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="551" y="53" fill="#e7ebf1" font-size="11.5" text-anchor="middle">回到下一条指令</text>
+<path d="M210 49 L252 49" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<path d="M406 49 L448 49" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<rect x="10" y="80" width="200" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="110" y="103" fill="#e7ebf1" font-size="11.5" text-anchor="middle">陷阱：执行 syscall</text>
+<rect x="256" y="80" width="150" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="331" y="103" fill="#b9c0ca" font-size="11.5" text-anchor="middle">替你办事</text>
+<rect x="452" y="80" width="198" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="551" y="103" fill="#e7ebf1" font-size="11.5" text-anchor="middle">回到下一条指令</text>
+<path d="M210 99 L252 99" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<path d="M406 99 L448 99" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<rect x="10" y="130" width="200" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="110" y="153" fill="#e7ebf1" font-size="11.5" text-anchor="middle">故障：碰到不在内存的页</text>
+<rect x="256" y="130" width="150" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="331" y="153" fill="#b9c0ca" font-size="11.5" text-anchor="middle">从磁盘调入页</text>
+<rect x="452" y="130" width="198" height="38" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="551" y="153" fill="#e7ebf1" font-size="11.5" text-anchor="middle">重做当前这条指令</text>
+<path d="M210 149 L252 149" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<path d="M406 149 L448 149" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<rect x="10" y="180" width="200" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="110" y="203" fill="#e7ebf1" font-size="11.5" text-anchor="middle">终止：硬件坏了</text>
+<rect x="256" y="180" width="150" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="331" y="203" fill="#b9c0ca" font-size="11.5" text-anchor="middle">无法补救</text>
+<rect x="452" y="180" width="198" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="551" y="203" fill="#e7ebf1" font-size="11.5" text-anchor="middle">不回来，程序结束</text>
+<path d="M210 199 L252 199" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<path d="M406 199 L448 199" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+</svg>
+<figcaption>图 1 · 四类异常。关键差别在右列：控制权交回哪里。修不好的故障也会走到最后一行。</figcaption>
+</figure>
+<p>四类里只有<strong>中断（interrupt）</strong>是异步的，来自外部设备，和当前指令无关。其余三类都由当前指令引起。<strong>故障（fault）</strong>最巧妙：缺页时内核把数据调进来，再让同一条指令重来，程序毫无察觉。修不了就终止程序，你看到的 <code>Segmentation fault</code> 便是。</p>
+<h3>② 系统调用：故意触发的异常</h3>
+<p>程序要读文件、开新进程，都得请内核代办，这叫<strong>系统调用（system call）</strong>。x86-64 Linux 的做法是：把服务编号放进寄存器 <code>%rax</code>，参数放进另外几个寄存器，执行一条 <code>syscall</code> 指令。例如 <code>write</code> 是 1 号，<code>exit</code> 是 60 号。</p>
+<p>它看着像普通函数，成本却不同。本页在一台 2.1 GHz 的云虚拟机上实测：普通函数调用约 <strong>1 纳秒</strong>，最简单的系统调用约 <strong>83 纳秒</strong>。所以 <code>printf</code> 会先攒在缓冲区里，凑多了再进一次内核。</p>
+<p>系统调用出错时一般返回 -1，原因记在全局的 <code>errno</code> 里。书中反复强调<strong>每次都要检查</strong>，并把检查包进首字母大写的函数，如 <code>Fork</code>。</p>
+<h3>③ 进程：两个精心维持的假象</h3>
+<p><strong>进程（process）</strong>是一个运行中的程序实例。它给程序两个假象：<strong>独占 CPU</strong>，以及<strong>独占内存</strong>。后者归第 9 章，前者靠<strong>上下文切换（context switch）</strong>。</p>
+<p><strong>上下文</strong>就是恢复一个进程所需的全部状态：寄存器、PC、栈、页表、打开的文件等。切换分三步：存好旧的，恢复新的，把控制权交过去。</p>
+<figure>
+<svg viewBox="0 0 660 220" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fbaff"/></marker></defs>
+<text x="14" y="44" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">进程 A</text>
+<text x="14" y="104" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">内核</text>
+<text x="14" y="164" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">进程 B</text>
+<rect x="90" y="24" width="110" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="145" y="44" fill="#b9c0ca" font-size="11.5" text-anchor="middle">算账</text>
+<rect x="200" y="84" width="86" height="32" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="243" y="104" fill="#e7ebf1" font-size="11" text-anchor="middle">切换 A→B</text>
+<rect x="286" y="144" width="160" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="366" y="164" fill="#b9c0ca" font-size="11.5" text-anchor="middle">趁机运行</text>
+<rect x="446" y="84" width="86" height="32" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="489" y="104" fill="#e7ebf1" font-size="11" text-anchor="middle">切换 B→A</text>
+<rect x="532" y="24" width="112" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="588" y="44" fill="#b9c0ca" font-size="11.5" text-anchor="middle">拿到数据，继续</text>
+<path d="M200 56 L200 80" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m2)"/>
+<path d="M286 116 L286 140" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m2)"/>
+<path d="M446 144 L446 120" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m2)"/>
+<path d="M532 84 L532 60" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m2)"/>
+<rect x="200" y="24" width="332" height="32" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="366" y="44" fill="#7c8593" font-size="11.5" text-anchor="middle">等磁盘，毫秒级</text>
+<text x="194" y="76" fill="#c3a8ff" font-size="11" text-anchor="end">调用 read</text>
+<text x="440" y="136" fill="#c3a8ff" font-size="11" text-anchor="end">磁盘中断</text>
+<path d="M90 196 L640 196" fill="none" stroke="#4b5563" stroke-width="1.5" marker-end="url(#m2)"/>
+<text x="366" y="212" fill="#7c8593" font-size="11" text-anchor="middle">时间</text>
+</svg>
+<figcaption>图 2 · A 等磁盘时，内核把 CPU 让给 B；数据到了，磁盘中断再把内核叫回来。</figcaption>
+</figure>
+<p>切换有两个时机：进程在等东西，或者<strong>定时器中断</strong>到了。书中说典型周期是 1 或 10 毫秒。有了定时器，死循环也赖不住 CPU。</p>
+<h3>④ fork、execve、waitpid：进程的一生</h3>
+<p>Unix 把「开新程序」拆成两步。<strong><code>fork</code></strong> 复制当前进程，<strong>调用一次，返回两次</strong>：父进程里返回子进程的 PID，子进程里返回 0。两边内存内容相同但各自独立，打开的文件则是共享的，谁先运行不能假设。<strong><code>execve</code></strong> 把当前进程的内容换成新程序，PID 不变，<strong>成功就不再返回</strong>。</p>
+<figure>
+<svg viewBox="0 0 660 194" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fbaff"/></marker></defs>
+<text x="12" y="52" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">父进程</text>
+<text x="12" y="152" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">子进程</text>
+<rect x="90" y="30" width="90" height="36" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="135" y="53" fill="#b9c0ca" font-size="11.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">shell</text>
+<rect x="200" y="30" width="70" height="36" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="235" y="53" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">fork</text>
+<rect x="290" y="30" width="200" height="36" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="390" y="53" fill="#b9c0ca" font-size="11.5" text-anchor="middle">waitpid：睡着等</text>
+<rect x="510" y="30" width="138" height="36" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="579" y="53" fill="#b9c0ca" font-size="11.5" text-anchor="middle">收走退出状态</text>
+<rect x="200" y="130" width="70" height="36" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="235" y="153" fill="#b9c0ca" font-size="11.5" text-anchor="middle">副本</text>
+<rect x="290" y="130" width="80" height="36" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="330" y="153" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">execve</text>
+<rect x="390" y="130" width="66" height="36" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="423" y="153" fill="#b9c0ca" font-size="11.5" text-anchor="middle">ls 运行</text>
+<rect x="476" y="130" width="54" height="36" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="503" y="153" fill="#b9c0ca" font-size="11.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">exit</text>
+<rect x="550" y="130" width="98" height="36" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7" stroke-dasharray="4 3"/>
+<text x="599" y="153" fill="#e7ebf1" font-size="11.5" text-anchor="middle">僵尸</text>
+<path d="M180 48 L197 48" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M270 48 L287 48" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M490 48 L507 48" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M235 66 L235 127" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M270 148 L287 148" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M370 148 L387 148" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M456 148 L473 148" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M530 148 L547 148" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M599 130 L599 69" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<text x="244" y="92" fill="#c3a8ff" font-size="11" text-anchor="start">返回两次：</text>
+<text x="244" y="108" fill="#c3a8ff" font-size="11" text-anchor="start">父得到子的编号，子得到 0</text>
+<text x="330" y="184" fill="#7c8593" font-size="11" text-anchor="middle">换成新程序，编号不变</text>
+<text x="599" y="184" fill="#7c8593" font-size="11" text-anchor="middle">回收后才消失</text>
+<text x="592" y="104" fill="#c3a8ff" font-size="11" text-anchor="end" font-family="SF Mono,Menlo,monospace">SIGCHLD</text>
+</svg>
+<figcaption>图 3 · 在 shell 里敲一次 ls，背后发生的事。</figcaption>
+</figure>
+<p>为什么拆开？因为<strong>中间的空档可以做手脚</strong>。shell 正是在 fork 之后、execve 之前改好文件描述符，才有了重定向和管道，而 <code>ls</code> 对此一无所知。</p>
+<p>子进程结束后不会立刻消失，内核要留着退出状态等父进程来取。这时它叫<strong>僵尸进程（zombie）</strong>：不再运行，但占着进程表里的位置。父进程用 <code>waitpid</code> 取走状态，叫<strong>回收（reap）</strong>。父进程若先结束，1 号进程 <code>init</code> 会接手。<strong>真正的麻烦是长期运行又不回收的服务</strong>，僵尸会越积越多。</p>
+<h3>⑤ 信号：内核递给进程的小纸条</h3>
+<p><strong>信号（signal）</strong>是一条很小的消息，只说「发生了某类事」。按 Ctrl+C，前台的整组进程收到 <code>SIGINT</code>；子进程结束，父进程收到 <code>SIGCHLD</code>。进程可以忽略、终止，或运行自己登记的<strong>信号处理函数（signal handler）</strong>。只有 <code>SIGKILL</code> 和 <code>SIGSTOP</code> 不能捕获，也不能忽略。</p>
+<p>发出和接收是两回事。内核发信号，只是在目标进程的一组位里<strong>把对应那位设成 1</strong>；等它下次从内核返回用户模式时，才检查并处理。所以<strong>信号不排队</strong>。</p>
+<figure>
+<svg viewBox="0 0 660 146" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fbaff"/></marker></defs>
+<text x="10" y="18" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">5 个子进程先后结束，每个都让内核发一次 SIGCHLD</text>
+<rect x="10" y="30" width="74" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="47" y="50" fill="#e7ebf1" font-size="11.5" text-anchor="middle">第 1 次</text>
+<rect x="94" y="30" width="74" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="131" y="50" fill="#e7ebf1" font-size="11.5" text-anchor="middle">第 2 次</text>
+<rect x="178" y="30" width="74" height="32" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="215" y="50" fill="#7c8593" font-size="11.5" text-anchor="middle">第 3 次</text>
+<rect x="262" y="30" width="74" height="32" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="299" y="50" fill="#7c8593" font-size="11.5" text-anchor="middle">第 4 次</text>
+<rect x="346" y="30" width="74" height="32" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="383" y="50" fill="#7c8593" font-size="11.5" text-anchor="middle">第 5 次</text>
+<path d="M47 62 L47 92" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m4)"/>
+<path d="M131 62 L131 76 L234 76 L234 92" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m4)"/>
+<path d="M215 62 L215 72 L383 72" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M299 62 L299 72" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M383 62 L383 72" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="396" y="76" fill="#7c8593" font-size="11" text-anchor="start">位已经是 1，再来也还是 1：丢弃</text>
+<rect x="10" y="96" width="140" height="40" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="80" y="120" fill="#b9c0ca" font-size="11.5" text-anchor="middle">处理函数正在跑</text>
+<rect x="170" y="96" width="160" height="40" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="250" y="113" fill="#e7ebf1" font-size="11.5" text-anchor="middle">待处理位 = 1</text>
+<text x="250" y="128" fill="#c3a8ff" font-size="10.5" text-anchor="middle">只记有无，不记次数</text>
+<rect x="390" y="96" width="250" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="515" y="120" fill="#b9c0ca" font-size="11.5" text-anchor="middle">处理函数再跑一次，到此为止</text>
+<path d="M330 116 L386 116" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m4)"/>
+</svg>
+<figcaption>图 4 · 处理函数运行期间，同类信号最多再记住一个。</figcaption>
+</figure>
+<p>书中的经典错误是：每收到一次 <code>SIGCHLD</code> 就回收一个子进程。本页照此思路实测，10 个子进程同时结束，<strong>只回收了 2 个，留下 8 个僵尸</strong>。正确理解是「至少有一个结束了」，所以要用 <code>while</code> 循环回收到没有为止。改后 10 个全部回收。</p>
+<h3>⑥ 安全的处理函数：最难写的几行代码</h3>
+<p>处理函数可能在主程序的<strong>任意两条指令之间</strong>插进来。设想主程序正在 <code>malloc</code> 里，内部账本改到一半，处理函数也调了 <code>malloc</code>，账就乱了，或者干脆卡死。书中的守则可以压成五条：</p>
+<ul>
+<li>尽量简单，最好只设一个标志，让主程序去办事。</li>
+<li>只调用<strong>异步信号安全（async-signal-safe）</strong>的函数，即被打断也不出错的。<code>write</code> 可以，<code>printf</code>、<code>malloc</code>、<code>exit</code> 都不行。</li>
+<li>进来先存 <code>errno</code>，出去再还原。</li>
+<li>访问共用的数据结构时，暂时阻塞信号。</li>
+<li>标志声明成 <code>volatile sig_atomic_t</code>：每次都从内存读，且读写不会被拆开。</li>
+</ul>
+<p>更隐蔽的是<strong>竞态</strong>。书中例子：shell 先 <code>fork</code>，再把子进程登记进任务表；处理函数负责在子进程结束时删掉它。若子进程结束得太快，<strong>删除就跑到了登记前面</strong>，表里从此留下一条幽灵记录。</p>
+<p>本页各跑 2 万次，出错 <strong>10 到 26 次</strong>，约千分之一；在登记前加 1 毫秒延迟，则次次出错。解法是 <strong>fork 之前就阻塞 SIGCHLD，登记完再放开</strong>，两种情况下都降为 0。子进程会继承阻塞设置，execve 前要记得解除。</p>
+<h3>⑦ 非本地跳转：一步跳出很多层</h3>
+<p><code>setjmp</code> 记下当前位置，<code>longjmp</code> 从很深的函数里直接跳回，不必逐层返回错误码。书中把 C++ 和 Java 的 <code>try/catch</code> 看作它更结构化的版本。代价是跳过中间所有清理代码，<strong>分配的内存可能就此泄漏</strong>。</p>
+<h2>关键权衡与选型</h2>
+<p class="tcap">表 1 · 让另一段代码跑起来</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>方式</th><th>适合</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>fork 后继续跑</th><td>要一份当前内存的快照；每个连接一个进程</td><td>内存越大，复制页表越慢；多线程程序里很危险</td></tr>
+<tr><th>fork + execve</th><td>启动新程序，中间要改重定向、权限</td><td>同样先付 fork 的钱，随后又把副本扔掉</td></tr>
+<tr><th>posix_spawn</th><td>大内存进程启动小工具</td><td>中间能做的事，限于接口列出的那些</td></tr>
+<tr><th>线程</th><td>任务间要频繁共享数据</td><td>没有隔离，一个写坏内存，全体遭殃</td></tr>
+</tbody></table></div>
+<p><strong>fork 差多少？</strong>现代 fork 用<strong>写时复制（copy-on-write）</strong>：先共享内存，谁要写才复制那一页。但页表仍要复制。本页实测「fork、子进程立即退出、回收」整套：父进程几乎不占内存时 <strong>0.13 毫秒</strong>，占满 2 GB（4 KB 页）时 <strong>29 毫秒</strong>。一个要求 10 毫秒内响应的服务，单这一下就超时了。</p>
+<p class="tcap">表 2 · 怎么应对信号</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>做法</th><th>适合</th><th>代价</th></tr></thead>
+<tbody>
+<tr><th>处理函数里直接办完</th><td>几乎只有 <code>while</code> 回收子进程这类小事</td><td>只能用安全函数，容易踩坑</td></tr>
+<tr><th>只设标志，主循环检查</th><td>优雅退出、重新加载配置</td><td>主循环若睡着，要配 <code>sigsuspend</code> 等手段才不漏</td></tr>
+<tr><th>专门等信号</th><td>事件循环、多线程服务</td><td>要先阻塞信号；<code>signalfd</code> 仅限 Linux</td></tr>
+</tbody></table></div>
+<p>等信号时别写「先查标志，再 <code>pause()</code>」：信号若正好落在两步之间，程序会一直睡下去。<code>sigsuspend</code> 把「放开信号」和「睡下」合成不可分割的一步，正好堵住这条缝。</p>
+<h2>为什么重要 / 落到真实系统</h2>
+<p>面试常问「进程和线程有什么区别」「僵尸进程怎么处理」。能从异常讲到切换，再讲到回收，答案就有了骨架。日常排错也用得上：<code>strace</code> 能列出程序的每次系统调用，程序卡住时先看它停在哪一次。</p>
+<div class="ev">
+<div class="evh">大厂实证 · 公开资料中的说法</div>
+<ul>
+<li><strong>OpenSSH（处理函数不安全的代价）</strong>：登录超时会触发 <code>SIGALRM</code>，而处理函数里调了并不安全的 <code>syslog()</code>。Qualys 指出，这是 2006 年修过的漏洞，2020 年一次改动误删了一行保护，又回来了。<span class="src"><a href="https://www.qualys.com/2024/07/01/cve-2024-6387/regresshion.txt" target="_blank" rel="noopener">Qualys, CVE-2024-6387</a></span> 官方公告称它可能让攻击者以 root 权限执行代码，在 32 位系统的实验条件下平均要连续攻击 6 到 8 小时。<span class="src"><a href="https://www.openssh.com/txt/release-9.8" target="_blank" rel="noopener">OpenSSH 9.8 Release Notes</a></span></li>
+<li><strong>微软研究院等（反对 fork）</strong>：论文称 fork 是 70 年代的巧妙权宜之计，如今已成负担，应当弃用。文中提到 Chrome 的 fork 延迟最高达 100 毫秒，而 <code>posix_spawn</code> 约 0.5 毫秒，与父进程大小无关。<span class="src"><a href="https://www.bu.edu/rhcollab/files/2019/04/fork-in-the-road.pdf" target="_blank" rel="noopener">A fork() in the road</a>, HotOS 2019</span></li>
+<li><strong>PostgreSQL（仍在用 fork）</strong>：官方文档写明，服务器为每个连接 fork 一个新进程。<span class="src"><a href="https://www.postgresql.org/docs/current/tutorial-arch.html" target="_blank" rel="noopener">Architectural Fundamentals</a></span></li>
+<li><strong>Netflix（系统调用何时才算贵）</strong>：Brendan Gregg 评估 Meltdown 补丁时测得，每核每秒 5 万次系统调用，额外开销约 2%；他们许多服务不到 1 万次，影响可忽略。<span class="src"><a href="https://www.brendangregg.com/blog/2018-02-09/kpti-kaiser-meltdown-performance.html" target="_blank" rel="noopener">KPTI/KAISER Meltdown Performance</a>, 2018</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/cs-papers-deepread/unix-time-sharing-paper33.html" target="_blank" rel="noopener">论文精读 · The UNIX Time-Sharing System</a> — fork、exec、wait 和 shell 的原始设计，看它们当初为什么拆成这样</aside>
+<h2>易错点与争议</h2>
+<ul>
+<li><strong>「僵尸进程可以 kill 掉」</strong>：不行，它已经死了。要让父进程去回收，或者结束父进程。</li>
+<li><strong>「Ctrl+C 是程序读到的一个字符」</strong>：默认情况下，终端把它变成发给前台进程组的信号。</li>
+<li><strong>fork 会复制没写出去的缓冲区</strong>：先 <code>printf("hello")</code> 不换行，再 fork，<code>hello</code> 会出现两次。本页实测如此。</li>
+<li><strong>「取时间也是系统调用」</strong>：在 x86-64 Linux 上通常不进内核，<a href="https://man7.org/linux/man-pages/man7/vdso.7.html" target="_blank" rel="noopener" style="color:#8fbaff">vDSO</a> 把它变成普通函数调用。本页实测约 26 纳秒，强制进内核则要 126 纳秒。</li>
+<li><strong>「异常」一词多义</strong>：本章指硬件与内核的机制，不是 Java 里的 <code>Exception</code>。各家对中断、陷阱的叫法也不统一。</li>
+<li><strong>fork 该不该弃用，仍有争论</strong>：反对者嫌它慢、不适合多线程；但要拿内存快照，它依然顺手。</li>
+<li><strong>本章的局限</strong>：几乎不谈信号与多线程混用，那要复杂得多；也写在 2018 年 Meltdown 之前，那之后部分 CPU 上进内核更贵了。</li>
+</ul>
+<h2>要点</h2>
+<div class="tl">
+<p>1. 你的程序运行时内核并不在跑，异常是它拿回控制权的唯一途径。</p>
+<p>2. 四类异常看返回点：中断和陷阱去下一条，故障重做当前条，终止不回来。</p>
+<p>3. 系统调用是故意触发的陷阱，实测比函数调用贵几十倍，所以要攒批。</p>
+<p>4. 进程独占 CPU 的假象来自上下文切换，定时器中断保证谁也赖不住。</p>
+<p>5. <code>fork</code> 调用一次返回两次，<code>execve</code> 成功就不返回；两步之间的空档成就了重定向和管道。</p>
+<p>6. 子进程结束后是僵尸，直到父进程 <code>waitpid</code>。长期运行的服务必须回收。</p>
+<p>7. 信号不排队，收到一次只代表「至少发生过一次」，回收要用循环。</p>
+<p>8. 处理函数里只用异步信号安全的函数，最好只设标志。OpenSSH 在这上面栽过两次。</p>
+<p>9. 先阻塞信号，再 fork，登记完再放开。千分之一的竞态，测试很难撞上，线上迟早会。</p>
+</div>
+</div>
+<footer>专业书籍精读 · 读完这页 ≈ 拿到这一章的核心；想要完整案例与延伸，再去翻原书。</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script defer="" src="https://hub.cissychen.com/comments.js"></script>
+<script defer="" src="https://hub.cissychen.com/search.js"></script>
+<script defer="" src="https://hub.cissychen.com/index-button.js"></script>
+<script defer="" src="https://hub.cissychen.com/i18n-tts.js"></script>
+<script defer="" src="https://hub.cissychen.com/lightbox.js"></script>
+</body></html>

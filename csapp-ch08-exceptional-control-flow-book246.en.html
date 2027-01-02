@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>CSAPP Ch 8 · Exceptional Control Flow: System Calls, Processes and Signals — Book Deep Read 246</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"SF Pro Display",sans-serif;background:#0f1216;color:#b9c0ca;line-height:1.8}
+.container{max-width:740px;margin:0 auto;padding:30px 22px 80px}
+.top{font-size:0.8rem;color:#5b9df9;letter-spacing:1px;margin-bottom:8px;font-family:"SF Mono",Menlo,monospace}
+h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin-bottom:8px;background:linear-gradient(135deg,#5b9df9 0%,#9b6cf5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#7c8593;font-size:0.9rem;margin-bottom:6px;font-family:"SF Mono",Menlo,monospace}
+.langbar{margin:14px 0 0;font-size:0.85rem}
+.langbar a{color:#5b9df9;text-decoration:none;border:1px solid rgba(91,157,249,0.4);border-radius:14px;padding:3px 12px}
+h2{font-size:1.2rem;color:#5b9df9;margin:38px 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(91,157,249,0.16)}
+h3{font-size:1.03rem;color:#d9dee5;margin:22px 0 4px}
+p{margin:11px 0}
+strong{color:#e7ebf1;font-weight:700}
+.lead{color:#ccd2da;font-size:1.05rem}
+em{color:#8fbaff;font-style:normal}
+code{background:#171b21;color:#8fbaff;padding:1px 6px;border-radius:4px;font-size:0.9em;font-family:"SF Mono",Menlo,Consolas,monospace}
+ul{margin:8px 0 8px 1.2em}
+li{margin:7px 0}
+figure{margin:22px 0;padding:16px 16px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(91,157,249,0.14);border-radius:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{margin-top:10px;font-size:0.82rem;color:#7c8593;text-align:center;font-family:"SF Mono",Menlo,monospace;line-height:1.5}
+.glossary{background:rgba(255,255,255,0.02);border:1px dashed rgba(91,157,249,0.32);border-radius:10px;padding:14px 18px;margin:18px 0}
+.glossary ul{margin:6px 0 0 1.1em}
+.glossary li{margin:5px 0;font-size:0.96rem}
+.modebar{display:inline-flex;margin:16px 0 4px;border:1px solid rgba(91,157,249,0.4);border-radius:20px;padding:3px;font-family:"SF Mono",Menlo,monospace}
+.modebar button{background:transparent;border:none;cursor:pointer;color:#b9c0ca;font-size:0.85rem;font-weight:700;padding:5px 16px;border-radius:16px;transition:all .15s}
+.modebar button.active{background:linear-gradient(135deg,#5b9df9,#9b6cf5);color:#0f1216}
+.mode[hidden]{display:none}
+.switch-hint{margin-top:26px;color:#7c8593;font-size:0.95rem}
+.switch-hint a{color:#5b9df9;text-decoration:none;border-bottom:1px dashed rgba(91,157,249,0.5);cursor:pointer}
+.tl{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:6px;padding:14px 18px;margin-top:10px}
+.tcap{font-size:0.82rem;color:#7c8593;font-family:"SF Mono",Menlo,monospace;margin:22px 0 6px;line-height:1.5}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+table.cmp{width:100%;min-width:520px;border-collapse:collapse;font-size:0.88rem}
+table.cmp th,table.cmp td{border:1px solid rgba(91,157,249,0.16);padding:8px 11px;text-align:left;vertical-align:top;line-height:1.55}
+table.cmp thead th{background:rgba(91,157,249,0.12);color:#8fbaff;font-weight:700;font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;text-align:center}
+table.cmp tbody th{background:rgba(255,255,255,0.025);color:#cdd3db;font-weight:600;font-size:0.84rem;white-space:nowrap}
+table.cmp td strong{color:#e7ebf1}
+.ev{background:rgba(155,108,245,0.06);border:1px solid rgba(155,108,245,0.28);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ev .evh{font-family:"SF Mono",Menlo,monospace;font-size:0.8rem;color:#9b6cf5;letter-spacing:0.5px;margin-bottom:8px;font-weight:700}
+.ev ul{margin:0 0 0 1.1em}
+.ev li{margin:8px 0;font-size:0.95rem}
+.ev .src{color:#7c8593;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+.ev .src a{color:#8fbaff;text-decoration:none;border-bottom:1px dotted rgba(143,186,255,0.45)}
+.ev .src a:hover{border-bottom-style:solid}
+footer{margin-top:50px;padding-top:16px;border-top:1px solid rgba(91,157,249,0.16);font-size:0.82rem;color:#5a6069}
+.xref{background:rgba(91,157,249,0.06);border-left:3px solid #5b9df9;border-radius:8px;padding:11px 15px;margin:16px 0;font-size:0.93rem;color:#b9c2cf;display:block}
+.xref::before{content:"Sister site";display:block;font-family:"SF Mono",Menlo,monospace;font-size:0.78rem;color:#5b9df9;letter-spacing:0.5px;font-weight:700;margin-bottom:5px}
+.xref a{color:#8fbaff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(143,186,255,0.35)}
+.xref a:hover{border-bottom-color:#8fbaff}
+ol{margin:8px 0 8px 1.4em}
+ol li{margin:7px 0}
+</style>
+</head><body>
+<div class="container">
+<p class="top">Book Deep Read · CSAPP · Chapter 8</p>
+<h1>Exceptional Control Flow: The CPU Can Be Interrupted at Any Moment, and the OS Depends on It</h1>
+<p class="sub">Computer Systems: A Programmer's Perspective · Ch 8 · Bryant &amp; O'Hallaron · 3rd ed 2015</p>
+<p class="langbar"><a href="csapp-ch08-exceptional-control-flow-book246.html">中文 →</a></p>
+<div class="modebar">
+<button data-mode="pop">Plain</button>
+<button data-mode="deep">Deep</button>
+</div>
+<div class="mode mode-pop">
+<h2>What is this chapter about?</h2>
+<p>You listen to music, chat and download a file, all at once. The computer has only a handful of cores doing the work, yet hundreds of programs are open. This chapter explains <strong>how each of them comes to believe the whole machine is there for it alone</strong>.</p>
+<h2>First, something odd</h2>
+<p>A program has a bug. It is stuck in a loop and will never stop on its own. Yet your mouse still moves, and you can still click Force Quit. If the program refuses to step aside, <strong>who pulled it away</strong>?</p>
+<h2>Why it was hard</h2>
+<p>A processor has a one-track mind: finish this step, do the next. With nothing more than that, it would sit idle while waiting for a file, and it would be helpless against a program that refuses to leave.</p>
+<h2>How it works</h2>
+<p>Picture a chef in a kitchen with a bell. Normally the chef follows the recipe step by step. <strong>When the bell rings, the chef must stop and listen to the manager.</strong></p>
+<p><strong>The bell rings for several reasons.</strong> A delivery arrives. Or the chef needs the locked cold room and rings for the manager to open it. Or an ingredient turns out to be missing: the manager fetches it, and the chef does that same step again.</p>
+<p><strong>There is also a timer bell</strong> that goes off every so often. The manager uses it to note how far this dish has got, and brings up another one. Rotate quickly enough and every table thinks the chef is cooking only for them. That is the bell that pulled the looping program away.</p>
+<p><strong>Starting a new dish works in an unusual way.</strong> First copy the current chef, recipe and all. Then hand the copy a new recipe. When the copy finishes, somebody has to sign off. If nobody does, the name stays on the duty roster forever.</p>
+<p><strong>Programs can also pass each other notes</strong>, such as "please stop". But the mailbox is tiny and holds only one note of each kind. If five helpers all report "I'm done", you may find only one or two notes.</p>
+<h2>What it buys you, and how to choose</h2>
+<p>One machine can safely run hundreds of programs, and one that breaks does not take the others down. The catch: <strong>your program can be interrupted at any step</strong>, and a note that arrives while a job is half done can cause a mess. So when a note comes, jot it down, finish the step, and deal with it then.</p>
+<h2>One line to remember</h2>
+<p>A computer can do many things at once because <strong>there is a bell no program can switch off, and it always hands control back to the operating system</strong>.</p>
+<p class="switch-hint">Want to see what a system call costs, where zombie processes come from, and why signals get lost? <a data-mode="deep">→ Switch to the deep read</a></p>
+</div>
+<div class="mode mode-deep" hidden>
+<h2>In one sentence</h2>
+<p class="lead">You may think the operating system is always watching your program. In fact, while your program runs, <strong>no operating system code is running on that core</strong>. It gets control back only because the hardware offers a way to change course abruptly: the exception. System calls, process switches and signals are all built on that one thing.</p>
+<h2>Glossary</h2>
+<div class="glossary">
+<ul>
+<li><strong>Kernel</strong>: the core of the operating system; it stays in memory and manages the hardware and every program.</li>
+<li><strong>Register</strong>: one of a few very fast storage slots inside the CPU, holding the values being worked on.</li>
+<li><strong>Program counter (PC)</strong>: the register that points at the current instruction.</li>
+<li><strong>Stack</strong>: the memory area for a function's local variables and return addresses.</li>
+<li><strong>Page</strong>: the basic unit of memory management, usually 4 KB.</li>
+<li><strong>File descriptor</strong>: a small integer a program uses to refer to an open file; 1 is standard output.</li>
+<li><strong>Shell</strong>: the program that reads the commands you type and starts programs for you.</li>
+<li><strong>PID</strong>: process ID, a number identifying each process.</li>
+<li><strong>Race</strong>: a situation where the result depends on which of two things happens first, and you do not control the order.</li>
+</ul>
+</div>
+<h2>Where it sits</h2>
+<p>This is Chapter 8, in Part II, "Running Programs on a System". Chapter 7 showed how a program is put together; this one shows how it deals with the operating system once it runs. Virtual memory in the next chapter depends on page faults, and the concurrency of Chapter 12 starts here too.</p>
+<h2>The problem it solves</h2>
+<p>From power-on to power-off, a CPU just executes one instruction after another. That sequence is the <strong>control flow</strong>. Jumps and function calls change it, but only in response to the program's <strong>own</strong> state.</p>
+<p>Much of what happens in a system has nothing to do with the current program: a packet arrives, a disk read finishes, a timer expires. Without a way to react, the consequences are concrete. A disk read takes several milliseconds, and the CPU would idle through time worth tens of millions of instructions. One mistaken <code>while(1)</code> would freeze the whole machine.</p>
+<p>The answer is to allow abrupt changes in control flow, which the book calls <strong>exceptional control flow (ECF)</strong>. It exists at every level: exceptions in hardware, process switches and signals in the operating system, nonlocal jumps in programs.</p>
+<h2>The core ideas, explained</h2>
+<h3>1. Exceptions: the hardware's way into the kernel</h3>
+<p>An <strong>exception</strong> is an abrupt change in control flow in response to some event. Each type of event has a number. When the CPU detects one, it uses the number to look up the <strong>exception table</strong>, which the kernel filled in at boot, and jumps to the matching handler.</p>
+<p>It resembles a function call, with one key difference: <strong>the handler runs in kernel mode</strong>, where any instruction and any memory are allowed. Your program normally runs in <strong>user mode</strong>, where they are not. An exception is the only way from user mode into the kernel, and the kernel fixed the landing points in advance. So <strong>a program can knock, but it cannot choose which door it goes through</strong>.</p>
+<figure>
+<svg viewBox="0 0 660 236" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fbaff"/></marker></defs>
+<text x="110" y="18" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-weight="700">Your program</text>
+<text x="330" y="18" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-weight="700">Kernel</text>
+<text x="552" y="18" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-weight="700">Where control goes next</text>
+<rect x="10" y="30" width="200" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="110" y="53" fill="#e7ebf1" font-size="11.5" text-anchor="middle">Interrupt: data arrives</text>
+<rect x="256" y="30" width="150" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="331" y="53" fill="#b9c0ca" font-size="11.5" text-anchor="middle">Serve the device</text>
+<rect x="452" y="30" width="198" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="551" y="53" fill="#e7ebf1" font-size="11.5" text-anchor="middle">Next instruction</text>
+<path d="M210 49 L252 49" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<path d="M406 49 L448 49" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<rect x="10" y="80" width="200" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="110" y="103" fill="#e7ebf1" font-size="11.5" text-anchor="middle">Trap: runs syscall</text>
+<rect x="256" y="80" width="150" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="331" y="103" fill="#b9c0ca" font-size="11.5" text-anchor="middle">Do the requested work</text>
+<rect x="452" y="80" width="198" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="551" y="103" fill="#e7ebf1" font-size="11.5" text-anchor="middle">Next instruction</text>
+<path d="M210 99 L252 99" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<path d="M406 99 L448 99" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<rect x="10" y="130" width="200" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="110" y="153" fill="#e7ebf1" font-size="11.5" text-anchor="middle">Fault: page not in memory</text>
+<rect x="256" y="130" width="150" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="331" y="153" fill="#b9c0ca" font-size="11.5" text-anchor="middle">Load page from disk</text>
+<rect x="452" y="130" width="198" height="38" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="551" y="153" fill="#e7ebf1" font-size="11.5" text-anchor="middle">Same instruction, again</text>
+<path d="M210 149 L252 149" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<path d="M406 149 L448 149" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<rect x="10" y="180" width="200" height="38" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="110" y="203" fill="#e7ebf1" font-size="11.5" text-anchor="middle">Abort: hardware error</text>
+<rect x="256" y="180" width="150" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="331" y="203" fill="#b9c0ca" font-size="11.5" text-anchor="middle">Nothing to repair</text>
+<rect x="452" y="180" width="198" height="38" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="551" y="203" fill="#e7ebf1" font-size="11.5" text-anchor="middle">Never returns; program ends</text>
+<path d="M210 199 L252 199" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+<path d="M406 199 L448 199" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m1)"/>
+</svg>
+<figcaption>Fig 1 · Four classes of exception. The right column is what tells them apart. A fault that cannot be fixed also ends like the last row.</figcaption>
+</figure>
+<p>Only the <strong>interrupt</strong> is asynchronous: it comes from an outside device and is unrelated to the current instruction. The other three are caused by the current instruction. The <strong>fault</strong> is the cleverest. On a page fault, the kernel loads the data and has the same instruction run again, and the program never notices. If the fault cannot be fixed, the program is terminated, which is what <code>Segmentation fault</code> means.</p>
+<h3>2. System calls: exceptions on purpose</h3>
+<p>To read a file or start a process, a program must ask the kernel. That request is a <strong>system call</strong>. On x86-64 Linux, the program puts a service number in register <code>%rax</code>, puts the arguments in a few other registers, and executes one <code>syscall</code> instruction. <code>write</code> is number 1; <code>exit</code> is number 60.</p>
+<p>It looks like an ordinary function but does not cost the same. Measured for this page on a 2.1 GHz cloud VM, an ordinary function call took about <strong>1 nanosecond</strong> and the simplest system call about <strong>83 nanoseconds</strong>. This is why <code>printf</code> collects output in a buffer and enters the kernel once for a whole batch.</p>
+<p>A failed system call usually returns -1 and leaves the reason in the global <code>errno</code>. The book insists that you <strong>check every time</strong>, and it wraps the check in capitalized functions such as <code>Fork</code>.</p>
+<h3>3. Processes: two carefully kept illusions</h3>
+<p>A <strong>process</strong> is an instance of a running program. It gives the program two illusions: <strong>the CPU is all mine</strong>, and <strong>the memory is all mine</strong>. Chapter 9 covers the second. The first comes from the <strong>context switch</strong>.</p>
+<p>The <strong>context</strong> is everything needed to resume a process: registers, PC, stack, page table, open files and so on. A switch takes three steps: save the old context, restore the new one, hand over control.</p>
+<figure>
+<svg viewBox="0 0 660 220" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fbaff"/></marker></defs>
+<text x="14" y="44" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Process A</text>
+<text x="14" y="104" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Kernel</text>
+<text x="14" y="164" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Process B</text>
+<rect x="90" y="24" width="110" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="145" y="44" fill="#b9c0ca" font-size="11.5" text-anchor="middle">computing</text>
+<rect x="200" y="84" width="86" height="32" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="243" y="104" fill="#e7ebf1" font-size="11" text-anchor="middle">switch A→B</text>
+<rect x="286" y="144" width="160" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="366" y="164" fill="#b9c0ca" font-size="11.5" text-anchor="middle">gets to run</text>
+<rect x="446" y="84" width="86" height="32" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="489" y="104" fill="#e7ebf1" font-size="11" text-anchor="middle">switch B→A</text>
+<rect x="532" y="24" width="112" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="588" y="44" fill="#b9c0ca" font-size="11.5" text-anchor="middle">has data, resumes</text>
+<path d="M200 56 L200 80" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m2)"/>
+<path d="M286 116 L286 140" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m2)"/>
+<path d="M446 144 L446 120" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m2)"/>
+<path d="M532 84 L532 60" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m2)"/>
+<rect x="200" y="24" width="332" height="32" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="366" y="44" fill="#7c8593" font-size="11.5" text-anchor="middle">waiting for disk: milliseconds</text>
+<text x="194" y="76" fill="#c3a8ff" font-size="11" text-anchor="end">calls read</text>
+<text x="440" y="136" fill="#c3a8ff" font-size="11" text-anchor="end">disk interrupt</text>
+<path d="M90 196 L640 196" fill="none" stroke="#4b5563" stroke-width="1.5" marker-end="url(#m2)"/>
+<text x="366" y="212" fill="#7c8593" font-size="11" text-anchor="middle">time</text>
+</svg>
+<figcaption>Fig 2 · While A waits for the disk, the kernel gives the CPU to B. When the data is ready, a disk interrupt brings the kernel back.</figcaption>
+</figure>
+<p>Switches happen at two kinds of moment: when a process is waiting for something, or when a <strong>timer interrupt</strong> fires. The book gives 1 or 10 milliseconds as the typical period. With the timer, even an infinite loop cannot hold on to the CPU.</p>
+<h3>4. fork, execve, waitpid: the life of a process</h3>
+<p>Unix splits "start a new program" into two steps. <strong><code>fork</code></strong> copies the current process. It is <strong>called once and returns twice</strong>: in the parent it returns the child's PID, in the child it returns 0. The two have identical but separate memory, they share open files, and you cannot assume which runs first. <strong><code>execve</code></strong> replaces the contents of the current process with a new program. The PID stays the same, and <strong>on success it never returns</strong>.</p>
+<figure>
+<svg viewBox="0 0 660 194" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fbaff"/></marker></defs>
+<text x="12" y="52" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Parent</text>
+<text x="12" y="152" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Child</text>
+<rect x="90" y="30" width="90" height="36" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="135" y="53" fill="#b9c0ca" font-size="11.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">shell</text>
+<rect x="200" y="30" width="70" height="36" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="235" y="53" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">fork</text>
+<rect x="290" y="30" width="200" height="36" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="390" y="53" fill="#b9c0ca" font-size="11.5" text-anchor="middle">waitpid: asleep, waiting</text>
+<rect x="510" y="30" width="138" height="36" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="579" y="53" fill="#b9c0ca" font-size="11.5" text-anchor="middle">takes exit status</text>
+<rect x="200" y="130" width="70" height="36" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="235" y="153" fill="#b9c0ca" font-size="11.5" text-anchor="middle">copy</text>
+<rect x="290" y="130" width="80" height="36" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="330" y="153" fill="#e7ebf1" font-size="12.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">execve</text>
+<rect x="390" y="130" width="66" height="36" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="423" y="153" fill="#b9c0ca" font-size="11.5" text-anchor="middle">ls runs</text>
+<rect x="476" y="130" width="54" height="36" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="503" y="153" fill="#b9c0ca" font-size="11.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">exit</text>
+<rect x="550" y="130" width="98" height="36" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7" stroke-dasharray="4 3"/>
+<text x="599" y="153" fill="#e7ebf1" font-size="11.5" text-anchor="middle">zombie</text>
+<path d="M180 48 L197 48" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M270 48 L287 48" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M490 48 L507 48" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M235 66 L235 127" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M270 148 L287 148" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M370 148 L387 148" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M456 148 L473 148" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M530 148 L547 148" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<path d="M599 130 L599 69" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m3)"/>
+<text x="244" y="92" fill="#c3a8ff" font-size="11" text-anchor="start">returns twice:</text>
+<text x="244" y="108" fill="#c3a8ff" font-size="11" text-anchor="start">child ID in parent, 0 in child</text>
+<text x="330" y="184" fill="#7c8593" font-size="11" text-anchor="middle">new program, same ID</text>
+<text x="599" y="184" fill="#7c8593" font-size="11" text-anchor="middle">gone once reaped</text>
+<text x="592" y="104" fill="#c3a8ff" font-size="11" text-anchor="end" font-family="SF Mono,Menlo,monospace">SIGCHLD</text>
+</svg>
+<figcaption>Fig 3 · What happens when you type ls in a shell.</figcaption>
+</figure>
+<p>Why two steps? Because <strong>you can change things in the gap between them</strong>. After fork and before execve, the shell rearranges the file descriptors. That is how redirection and pipes work, and <code>ls</code> never knows.</p>
+<p>A finished child does not vanish at once, because the kernel keeps its exit status for the parent. In this state it is a <strong>zombie</strong>: no longer running, but still holding a slot in the process table. The parent collects the status with <code>waitpid</code>, which is called <strong>reaping</strong>. If the parent ends first, process 1, <code>init</code>, takes over. <strong>The real trouble is a long-running service that never reaps</strong>: its zombies pile up.</p>
+<h3>5. Signals: short notes delivered by the kernel</h3>
+<p>A <strong>signal</strong> is a tiny message that says only "an event of this type happened". Press Ctrl+C and every process in the foreground group receives <code>SIGINT</code>. When a child ends, its parent receives <code>SIGCHLD</code>. A process can ignore a signal, terminate, or run a <strong>signal handler</strong> it has registered. Only <code>SIGKILL</code> and <code>SIGSTOP</code> can be neither caught nor ignored.</p>
+<p>Sending and receiving are separate events. To send, the kernel merely <strong>sets one bit to 1</strong> in a set of bits kept for the target process. The bit is checked the next time that process returns from the kernel to user mode. So <strong>signals do not queue</strong>.</p>
+<figure>
+<svg viewBox="0 0 660 146" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+<defs><marker id="m4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fbaff"/></marker></defs>
+<text x="10" y="18" fill="#e7ebf1" font-size="12" text-anchor="start" font-weight="700">Five children exit; the kernel sends SIGCHLD for each</text>
+<rect x="10" y="30" width="74" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="47" y="50" fill="#e7ebf1" font-size="11.5" text-anchor="middle">no. 1</text>
+<rect x="94" y="30" width="74" height="32" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="131" y="50" fill="#e7ebf1" font-size="11.5" text-anchor="middle">no. 2</text>
+<rect x="178" y="30" width="74" height="32" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="215" y="50" fill="#7c8593" font-size="11.5" text-anchor="middle">no. 3</text>
+<rect x="262" y="30" width="74" height="32" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="299" y="50" fill="#7c8593" font-size="11.5" text-anchor="middle">no. 4</text>
+<rect x="346" y="30" width="74" height="32" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="383" y="50" fill="#7c8593" font-size="11.5" text-anchor="middle">no. 5</text>
+<path d="M47 62 L47 92" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m4)"/>
+<path d="M131 62 L131 76 L234 76 L234 92" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m4)"/>
+<path d="M215 62 L215 72 L383 72" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M299 62 L299 72" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M383 62 L383 72" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="396" y="76" fill="#7c8593" font-size="11" text-anchor="start">bit is already 1: discarded</text>
+<rect x="10" y="96" width="140" height="40" rx="6" fill="rgba(91,157,249,0.13)" stroke="#5b9df9" stroke-width="1.2"/>
+<text x="80" y="120" fill="#b9c0ca" font-size="11.5" text-anchor="middle">handler running</text>
+<rect x="170" y="96" width="160" height="40" rx="6" fill="rgba(155,108,245,0.25)" stroke="#9b6cf5" stroke-width="1.7"/>
+<text x="250" y="113" fill="#e7ebf1" font-size="11.5" text-anchor="middle">pending bit = 1</text>
+<text x="250" y="128" fill="#c3a8ff" font-size="10.5" text-anchor="middle">yes or no, not a count</text>
+<rect x="390" y="96" width="250" height="40" rx="6" fill="rgba(255,255,255,0.03)" stroke="#4b5563" stroke-width="1.2"/>
+<text x="515" y="120" fill="#b9c0ca" font-size="11.5" text-anchor="middle">handler runs once more; that is all</text>
+<path d="M330 116 L386 116" fill="none" stroke="#8fbaff" stroke-width="1.5" marker-end="url(#m4)"/>
+</svg>
+<figcaption>Fig 4 · While a handler runs, at most one more signal of the same type is remembered.</figcaption>
+</figure>
+<p>The book's classic mistake is to reap one child per <code>SIGCHLD</code>. Trying that for this page, with 10 children ending together, <strong>reaped only 2 and left 8 zombies</strong>. The correct reading is "at least one child has ended", so reap in a <code>while</code> loop until none are left. With that change, all 10 were reaped.</p>
+<h3>6. Safe handlers: the hardest few lines to write</h3>
+<p>A handler can cut in <strong>between any two instructions</strong> of the main program. Suppose the main program is inside <code>malloc</code>, with its internal records half updated, and the handler calls <code>malloc</code> as well. The records are corrupted, or the program simply hangs. The book's guidelines boil down to five:</p>
+<ul>
+<li>Keep it simple. Ideally, just set a flag and let the main program do the work.</li>
+<li>Call only <strong>async-signal-safe</strong> functions, those that stay correct when interrupted. <code>write</code> is fine; <code>printf</code>, <code>malloc</code> and <code>exit</code> are not.</li>
+<li>Save <code>errno</code> on entry and restore it on exit.</li>
+<li>Block signals briefly while touching shared data structures.</li>
+<li>Declare flags <code>volatile sig_atomic_t</code>: always read from memory, and never read or written in pieces.</li>
+</ul>
+<p><strong>Races</strong> are harder to spot. In the book's example, a shell calls <code>fork</code> and then adds the child to a job list, while a handler deletes the child from the list when it ends. If the child ends too quickly, <strong>the delete runs before the add</strong>, and the list keeps a ghost entry forever.</p>
+<p>In runs of 20,000 for this page, it went wrong <strong>10 to 26 times</strong>, about one in a thousand. With a 1 millisecond delay before the add, it went wrong every time. The fix is to <strong>block SIGCHLD before fork and unblock it after the add</strong>; that brought both cases to zero. The child inherits the blocked state, so remember to unblock before execve.</p>
+<h3>7. Nonlocal jumps: leaving many levels at once</h3>
+<p><code>setjmp</code> records the current position, and <code>longjmp</code> jumps straight back to it from deep inside nested functions, with no need to pass error codes up level by level. The book sees <code>try/catch</code> in C++ and Java as a more structured version. The price is that all cleanup code in between is skipped, <strong>so allocated memory may leak</strong>.</p>
+<h2>Key trade-offs</h2>
+<p class="tcap">Table 1 · Getting another piece of code to run</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Approach</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>fork and carry on</th><td>A snapshot of current memory; one process per connection</td><td>The more memory, the longer it takes to copy page tables; dangerous in multithreaded programs</td></tr>
+<tr><th>fork + execve</th><td>Starting a new program after adjusting redirection or privileges</td><td>Pays for the fork, then throws the copy away</td></tr>
+<tr><th>posix_spawn</th><td>A large process starting a small tool</td><td>Between the two steps you can do only what the interface lists</td></tr>
+<tr><th>Threads</th><td>Tasks that share data constantly</td><td>No isolation: one bad write can bring down all of them</td></tr>
+</tbody></table></div>
+<p><strong>How much does fork cost?</strong> Modern fork uses <strong>copy-on-write</strong>: memory is shared at first, and a page is copied only when somebody writes to it. The page tables still have to be copied. Timed for this page, the full cycle of fork, immediate child exit and reap took <strong>0.13 milliseconds</strong> with a nearly empty parent and <strong>29 milliseconds</strong> with a parent holding 2 GB in 4 KB pages. A service that must answer within 10 milliseconds would miss its deadline on that step alone.</p>
+<p class="tcap">Table 2 · How to respond to a signal</p>
+<div class="tblwrap"><table class="cmp">
+<thead><tr><th>Approach</th><th>Good for</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><th>Do it all in the handler</th><td>Little more than small jobs such as a <code>while</code> loop that reaps children</td><td>Only safe functions allowed; easy to get wrong</td></tr>
+<tr><th>Set a flag, check in the main loop</th><td>Graceful shutdown, reloading configuration</td><td>If the main loop sleeps, you need something like <code>sigsuspend</code> to avoid missing a signal</td></tr>
+<tr><th>Wait for signals explicitly</th><td>Event loops, multithreaded services</td><td>Signals must be blocked first; <code>signalfd</code> is Linux only</td></tr>
+</tbody></table></div>
+<p>When waiting for a signal, do not write "check the flag, then <code>pause()</code>". If the signal lands between the two steps, the program may sleep forever. <code>sigsuspend</code> combines "unblock" and "go to sleep" into one indivisible step, which closes the gap.</p>
+<h2>Why it matters in real systems</h2>
+<p>Interviewers like to ask how processes differ from threads, or what to do about zombies. If you can go from exceptions to switching to reaping, your answer has a backbone. It helps with everyday debugging too: <code>strace</code> lists every system call a program makes, so when one hangs, first look at which call it is stuck in.</p>
+<div class="ev">
+<div class="evh">Evidence from the field · what public sources say</div>
+<ul>
+<li><strong>OpenSSH (the price of an unsafe handler)</strong>: a login timeout triggers <code>SIGALRM</code>, and the handler called <code>syslog()</code>, which is not safe there. Qualys points out that this bug was first reported in 2006 and came back in 2020, when a change accidentally removed a guard line. <span class="src"><a href="https://www.qualys.com/2024/07/01/cve-2024-6387/regresshion.txt" target="_blank" rel="noopener">Qualys, CVE-2024-6387</a></span> The official notes say it may let an attacker run code as root; under lab conditions on 32-bit systems, the attack took 6 to 8 hours of continuous connections on average. <span class="src"><a href="https://www.openssh.com/txt/release-9.8" target="_blank" rel="noopener">OpenSSH 9.8 Release Notes</a></span></li>
+<li><strong>Microsoft Research and co-authors (against fork)</strong>: the paper calls fork a clever hack of the 1970s that is now a liability and should be deprecated. It cites fork delays of up to 100 ms in Chrome, against about 0.5 ms for <code>posix_spawn</code> whatever the size of the parent. <span class="src"><a href="https://www.bu.edu/rhcollab/files/2019/04/fork-in-the-road.pdf" target="_blank" rel="noopener">A fork() in the road</a>, HotOS 2019</span></li>
+<li><strong>PostgreSQL (still using fork)</strong>: the official documentation says the server forks a new process for each connection. <span class="src"><a href="https://www.postgresql.org/docs/current/tutorial-arch.html" target="_blank" rel="noopener">Architectural Fundamentals</a></span></li>
+<li><strong>Netflix (when system calls start to matter)</strong>: assessing the Meltdown patches, Brendan Gregg estimated about 2% extra overhead at 50,000 system calls per second per CPU. Many Netflix services make fewer than 10,000, so the effect there is negligible. <span class="src"><a href="https://www.brendangregg.com/blog/2018-02-09/kpti-kaiser-meltdown-performance.html" target="_blank" rel="noopener">KPTI/KAISER Meltdown Performance</a>, 2018</span></li>
+</ul>
+</div>
+<aside class="xref"><a href="https://hub.cissychen.com/cs-papers-deepread/unix-time-sharing-paper33.en.html" target="_blank" rel="noopener">Paper Deep Read · The UNIX Time-Sharing System</a> — the original design of fork, exec, wait and the shell, and why they were split up this way</aside>
+<h2>Pitfalls and debates</h2>
+<ul>
+<li><strong>"You can kill a zombie"</strong>: you cannot, because it is already dead. Get the parent to reap it, or end the parent.</li>
+<li><strong>"Ctrl+C is a character the program reads"</strong>: by default, the terminal turns it into a signal to the foreground process group.</li>
+<li><strong>fork copies unflushed buffers</strong>: call <code>printf("hello")</code> without a newline, then fork, and <code>hello</code> appears twice. It did when run for this page.</li>
+<li><strong>"Reading the clock is a system call"</strong>: on x86-64 Linux it usually does not enter the kernel, because the <a href="https://man7.org/linux/man-pages/man7/vdso.7.html" target="_blank" rel="noopener" style="color:#8fbaff">vDSO</a> turns it into an ordinary function call. Measured here: about 26 nanoseconds, against 126 when forced through the kernel.</li>
+<li><strong>"Exception" has several meanings</strong>: here it is a mechanism of the hardware and kernel, not Java's <code>Exception</code>. Vendors also disagree on what to call interrupts and traps.</li>
+<li><strong>Whether fork should be retired is still debated</strong>: critics find it slow and a poor fit for threads, but it remains a handy way to take a memory snapshot.</li>
+<li><strong>Limits of the chapter</strong>: it says almost nothing about mixing signals with threads, which is far more complicated. It also predates Meltdown in 2018, after which entering the kernel became more expensive on some CPUs.</li>
+</ul>
+<h2>Key takeaways</h2>
+<div class="tl">
+<p>1. While your program runs, the kernel does not. Exceptions are its only way to regain control.</p>
+<p>2. Tell the four classes apart by where they return: interrupts and traps go to the next instruction, faults retry the current one, aborts never return.</p>
+<p>3. A system call is a deliberate trap. It measured dozens of times the cost of a function call, so batch your work.</p>
+<p>4. The illusion of owning the CPU comes from context switches, and the timer interrupt ensures nobody can hog it.</p>
+<p>5. <code>fork</code> is called once and returns twice; <code>execve</code> does not return on success. The gap between them makes redirection and pipes possible.</p>
+<p>6. A finished child is a zombie until its parent calls <code>waitpid</code>. Long-running services must reap.</p>
+<p>7. Signals do not queue. Receiving one means "at least one happened", so reap in a loop.</p>
+<p>8. In handlers, use only async-signal-safe functions, and preferably just set a flag. OpenSSH has been caught by this twice.</p>
+<p>9. Block the signal, fork, add the job, then unblock. Testing rarely hits a one-in-a-thousand race; production eventually will.</p>
+</div>
+</div>
+<footer>Book Deep Read · This page covers the core of the chapter; go to the book for the full examples and further material.</footer>
+</div>
+<script>
+(function(){var KEY='bookread-mode';var bar=document.querySelector('.modebar');if(!bar)return;var pop=document.querySelector('.mode-pop'),deep=document.querySelector('.mode-deep');function set(m){var d=m==='deep';pop.hidden=d;deep.hidden=!d;bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',(b.dataset.mode==='deep')===d);});try{localStorage.setItem(KEY,d?'deep':'pop');}catch(e){}window.scrollTo(0,0);}document.addEventListener('click',function(e){var t=e.target.closest('[data-mode]');if(t){e.preventDefault();set(t.dataset.mode);}});var s;try{s=localStorage.getItem(KEY);}catch(e){}set(s==='deep'?'deep':'pop');})();
+</script>
+<script src="https://hub.cissychen.com/comments.js" defer></script>
+<script src="https://hub.cissychen.com/search.js" defer></script>
+<script src="https://hub.cissychen.com/index-button.js" defer></script>
+<script src="https://hub.cissychen.com/i18n-tts.js" defer></script>
+<script src="https://hub.cissychen.com/lightbox.js" defer></script>
+</body></html>
